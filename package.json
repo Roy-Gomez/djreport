@@ -1,0 +1,12 @@
+{
+  "name": "djreport-lanzador",
+  "version": "0.1.4",
+  "private": true,
+  "description": "Lanzador de DJreport: `npm start` levanta el estudio (python -m djreport start). No tiene dependencias de Node. Antes: `npm run instalar`.",
+  "scripts": {
+    "instalar": "python -m pip install -e . && python -m playwright install chromium",
+    "start": "python -m djreport start",
+    "plantillas": "python -m djreport plantillas",
+    "test": "python -m unittest discover -s tests"
+  }
+}

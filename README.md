@@ -25,7 +25,7 @@ python -m playwright install chromium     # una vez; es el navegador que imprime
 Sin `git` (por ejemplo en una imagen Docker `python:slim`), con el zip de una versión:
 
 ```powershell
-pip install "https://github.com/Roy-Gomez/djreport/archive/refs/tags/v0.1.3.zip"
+pip install "https://github.com/Roy-Gomez/djreport/archive/refs/tags/v0.1.4.zip"
 ```
 
 Opcional: `pip install "djreport[postgres] @ git+https://github.com/Roy-Gomez/djreport.git"` para
@@ -37,7 +37,13 @@ Para trabajar en el código del motor:
 git clone https://github.com/Roy-Gomez/djreport.git
 cd djreport
 pip install -e ".[pruebas]"
+python -m playwright install chromium     # una vez
+npm start                                 # levanta el estudio en http://127.0.0.1:5489 (equivale a `python -m djreport start`)
 ```
+
+`npm start` no instala nada de Node: solo llama a `python -m djreport start`. Admite opciones, por ejemplo
+`npm start -- --puerto 5490 --open` o `npm start -- --plantillas mis-plantillas`. Sin `--plantillas` (ni la variable
+`DJREPORT_PLANTILLAS`) muestra las plantillas de ejemplo del paquete.
 
 ## Usar
 
