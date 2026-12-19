@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "djreport"
+version = "0.1.0"
+description = "Motor de documentos PDF, Word y Excel a partir de plantillas (Jinja2 / Handlebars), con estudio local."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Roy-Gomez" }]
+keywords = ["pdf", "docx", "xlsx", "plantillas", "reportes", "jsreport"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Topic :: Software Development :: Libraries",
+    "Topic :: Office/Business",
+]
+dependencies = [
+    "jinja2>=3.1",
+    "openpyxl>=3.1",
+    "Pillow>=10",
+    "lxml>=5",
+    "playwright>=1.40",
+    "tzdata; platform_system == 'Windows'",
+]
+
+[project.optional-dependencies]
+postgres = ["psycopg2-binary>=2.9"]
+pruebas = ["pypdf>=4"]
+
+[project.scripts]
+djreport = "djreport.cli:principal"
+
+[project.urls]
+Repository = "https://github.com/Roy-Gomez/djreport"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+djreport = [
+    "plantillas/**/*",
+    "recetas/*.js",
+    "estudio/estatico/**/*",
+]

@@ -1,0 +1,23 @@
+* { box-sizing: border-box; }
+body { font-family: Arial, Helvetica, sans-serif; font-size: 9.5pt; color: #1f2937; margin: 0; }
+.cabecera { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.cabecera img { height: 46px; }
+.empresa h1 { font-size: 13pt; margin: 6px 0 2px; }
+.empresa p { margin: 0; color: #4b5563; }
+.recuadro { border: 1.5px solid #1d4ed8; border-radius: 6px; padding: 8px 14px; text-align: center; min-width: 190px; }
+.recuadro .ruc { font-weight: bold; }
+.recuadro .tipo { background: #1d4ed8; color: #fff; font-weight: bold; margin: 4px -14px; padding: 3px 0; }
+.cliente { margin: 14px 0 10px; display: grid; grid-template-columns: 120px 1fr; row-gap: 3px; }
+.cliente dt { font-weight: bold; }
+.cliente dd { margin: 0; }
+table { width: 100%; border-collapse: collapse; }
+thead th { background: #eff6ff; color: #1e3a8a; text-align: left; padding: 5px 6px; border-bottom: 1px solid #93c5fd; }
+tbody td { padding: 4px 6px; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
+tbody tr { break-inside: avoid; }
+.num { text-align: right; white-space: nowrap; }
+.totales { margin-top: 10px; margin-left: auto; width: 260px; }
+.totales td { padding: 3px 6px; border: none; }
+.totales tr.total td { font-weight: bold; font-size: 11pt; border-top: 1.5px solid #1d4ed8; }
+.letras { margin-top: 8px; font-weight: bold; }
+.observaciones { margin-top: 10px; padding: 8px; background: #f9fafb; border-left: 3px solid #93c5fd; }
+.generado { margin-top: 14px; color: #9ca3af; font-size: 7.5pt; }

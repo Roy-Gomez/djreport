@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<title>Vista de Excel</title>
+<link rel="stylesheet" href="/excel.css">
+<header>
+  <div class="titulo"><svg class="icono" viewBox="0 0 32 32" aria-label="Excel" role="img"><clipPath id="hoja"><rect x="9" y="3" width="21" height="26" rx="3"/></clipPath><g clip-path="url(#hoja)"><rect x="9" y="3" width="21" height="8" fill="#33c481"/><rect x="9" y="11" width="21" height="9" fill="#21a366"/><rect x="9" y="20" width="21" height="5" fill="#107c41"/><rect x="9" y="25" width="21" height="4" fill="#185c37"/><path d="M21 3v26M9 11h21M9 20h21" fill="none" stroke="#fff" stroke-opacity=".35"/></g><rect x="2" y="8" width="17" height="17" rx="2.5" fill="#107c41"/><path d="m5.3 12.6 10.4 8.8m0-8.8L5.3 21.4" fill="none" stroke="#fff" stroke-width="1.9"/></svg><span id="nombre"></span>
+    <form id="buscar"><input type="search" id="consulta" placeholder="Buscar en la hoja" aria-label="Buscar en la hoja"></form>
+    <button id="ampliar" title="Pantalla completa" aria-label="Pantalla completa">⛶</button>
+  </div>
+  <nav>
+    <button id="archivo">Archivo</button>
+    <button data-panel="inicio" class="activo">Inicio</button>
+    <button data-panel="formulas">Fórmulas</button>
+    <button data-panel="datos">Datos</button>
+    <button data-panel="vista">Vista</button>
+    <button id="editar">Editar una copia</button>
+  </nav>
+  <div class="cinta">
+    <div id="inicio">
+      <button id="deshacer" title="Deshacer" disabled>↶</button>
+      <button id="copiar" title="Copiar celda">▣ Copiar</button>
+      <span class="campo" id="fuente">Calibri</span><span class="campo" id="puntos">11</span>
+      <button data-estilo="bold" title="Negrita" disabled><b>N</b></button>
+      <button data-estilo="italic" title="Cursiva" disabled><i>K</i></button>
+      <button data-estilo="underline" title="Subrayado" disabled><u>S</u></button>
+      <span class="campo" id="formato">General</span>
+      <button id="porcentaje" disabled title="Formato de porcentaje">%</button>
+      <button id="decimales" disabled title="Número con dos decimales">.00</button>
+    </div>
+    <div id="formulas" hidden><button id="ver-formulas">Mostrar fórmulas</button><button id="recalcular">Recalcular</button></div>
+    <div id="datos" hidden><button id="siguiente">Buscar siguiente</button><button id="inicio-datos">Primera celda</button><button id="fin-datos">Última celda con datos</button></div>
+    <div id="vista" hidden><button id="lineas">Líneas de cuadrícula</button><button id="ajustar">Ajustar al ancho</button><button id="restablecer">100 %</button></div>
+  </div>
+  <div class="formula"><input id="direccion" aria-label="Dirección de celda" value="A1"><em>ƒx</em><input id="valor" aria-label="Valor o fórmula" readonly></div>
+</header>
+<main tabindex="0" aria-label="Hoja de cálculo"><p id="carga">Abriendo el libro…</p></main>
+<div id="hojas"></div>
+<footer><span id="estado" role="status">Vista previa</span><button id="menos" aria-label="Reducir">−</button><button id="zoom">100 %</button><button id="mas" aria-label="Ampliar">+</button></footer>
+<script src="/exceljs.min.js"></script>
+<script src="/excel.js"></script>
+</html>

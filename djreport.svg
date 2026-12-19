@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="112 85 280 280">
+  <!-- Ícono de la carpeta djreport/ en PyCharm (plugin Atom Material Icons): carpeta verde con la insignia del logo de DJreport abajo a la derecha. -->
+  <!-- Carpeta -->
+  <rect x="116" y="105" width="128" height="70" rx="24" fill="#27AE60"/>
+  <rect x="116" y="118" width="258" height="212" rx="24" fill="#27AE60"/>
+  <rect x="116" y="138" width="258" height="182" rx="24" fill="#2ECC71"/>
+  <!-- Insignia: logo de DJreport (cuadrado lima, «D» azul marino, «J» índigo) -->
+  <g transform="translate(253 209) scale(0.3689)">
+    <rect width="366" height="369" rx="92" fill="#A3E635"/>
+    <g transform="translate(-3 -3)">
+      <path d="M107 89H178C238 89 258 136 258 186C258 236 238 283 178 283H107Z" fill="none" stroke="#1E1B4B" stroke-width="30" stroke-linejoin="miter"/>
+      <path d="M211 132V188C211 208 199 216 182 216C166 216 158 209 158 200" fill="none" stroke="#3730A3" stroke-width="28"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>DJreport · Estudio de documentos</title>
+<link rel="icon" type="image/png" href="/data-join.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --barra: #555; --barra-hover: #424242; --azul: #007acc; --azul-suave: #e3f0fc; --borde: #d6d9dc;
+    --fondo: #ffffff; --fondo-2: #f4f5f6; --texto: #24292e; --suave: #6a737d; --naranja: #e8711a;
+    --error: #c62828; --error-suave: #fdecea; --ok: #2e7d32;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; overflow: hidden; }
+  body { font: 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--texto); background: var(--fondo);
+         display: flex; flex-direction: column; }
+  button { font: inherit; color: inherit; }
+  [hidden] { display: none !important; }
+
+  /* ── Barra superior ── */
+  .barra { height: 36px; flex: none; background: var(--barra); color: #fff; display: flex; align-items: center; gap: 2px; padding: 0 8px; }
+  .marca { display: flex; align-items: center; gap: 7px; font-size: 16px; margin-right: 22px; white-space: nowrap; }
+  .marca img { object-fit:contain }
+  .marca span { font:600 19px/1 "Segoe UI",sans-serif; letter-spacing:-.55px }
+  .formatos { display:flex; align-items:center; border-bottom:1px solid #ddd; padding:4px; gap:3px }
+  .formatos button { flex:1; display:flex; justify-content:center; align-items:center; gap:5px; border:1px solid transparent; border-radius:3px; padding:4px 0; background:transparent; cursor:pointer; font-size:12px }
+  .formatos button:hover { background:#e5eaf0 }
+  .formatos button[aria-pressed=true] { border-color:#85bbe3; background:#e3f3ff }
+  .tipo-documento { display:inline-flex; width:18px; height:18px; flex:none }
+  .tipo-documento svg { width:100%; height:100%; fill:none }
+  #tipo-vista { display:flex; align-items:center; gap:5px; padding-left:8px; font-size:12px; font-weight:600 }
+  .recurso .tipo-documento { margin-right:2px }
+  .marca small { font-size: 9px; letter-spacing: .08em; opacity: .75; text-transform: uppercase; }
+  .accion { background: none; border: 0; color: #fff; padding: 6px 10px; border-radius: 3px; cursor: pointer; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .accion:hover:not(:disabled) { background: var(--barra-hover); }
+  .accion:disabled { opacity: .45; cursor: default; }
+  .accion svg { width: 14px; height: 14px; fill: currentColor; }
+  .menu-contenedor { position: relative; display: flex; }
+  .menu { position: absolute; top: 100%; left: 0; z-index: 20; background: #fff; color: var(--texto); border: 1px solid var(--borde);
+          box-shadow: 0 6px 18px rgba(0,0,0,.18); min-width: 220px; padding: 4px 0; border-radius: 3px; }
+  .menu button { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 7px 14px; cursor: pointer; }
+  .menu button:hover { background: var(--azul-suave); }
+  .menu small { color: var(--suave); float: right; }
+  .barra .datos { margin-left: 10px; display: flex; align-items: center; gap: 6px; font-size: 12px; opacity: .95; }
+  .barra select { font: inherit; font-size: 12px; max-width: 260px; padding: 3px 6px; border-radius: 3px; border: 0; }
+  .barra .espacio { flex: 1; }
+  .barra .aviso { font-size: 12px; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40vw; }
+
+  /* ── Cuerpo con paneles ── */
+  .cuerpo { flex: 1; display: flex; min-height: 0; }
+  .izquierda { width: clamp(220px,15vw,450px); flex: none; display: flex; flex-direction: column; border-right: 1px solid var(--borde); min-width: 0; }
+  .divisor-v { width: 5px; flex: none; cursor: col-resize; background: var(--fondo-2); border-left: 1px solid var(--borde); border-right: 1px solid var(--borde); margin-left: -1px; }
+  .divisor-v:hover, .divisor-v.arrastrando { background: var(--azul); }
+  .divisor-h { height: 5px; flex: none; cursor: row-resize; background: var(--fondo-2); border-top: 1px solid var(--borde); border-bottom: 1px solid var(--borde); }
+  .divisor-h:hover, .divisor-h.arrastrando { background: var(--azul); }
+
+  .herramientas { display: flex; gap: 2px; padding: 4px 6px; border-bottom: 1px solid var(--borde); background: var(--fondo-2); align-items: center; }
+  .herramienta { background: none; border: 1px solid transparent; border-radius: 3px; width: 26px; height: 24px; cursor: pointer; display: grid; place-items: center; }
+  .herramienta:hover { border-color: var(--borde); background: #fff; }
+  .herramienta svg { width: 14px; height: 14px; fill: #555; }
+  .herramientas input { flex: 1; min-width: 0; font: inherit; padding: 3px 6px; border: 1px solid var(--borde); border-radius: 3px; }
+
+  .arbol { flex: 1; overflow: auto; padding: 4px 0; user-select: none; min-height: 60px; }
+  .nodo { display: flex; align-items: center; gap: 5px; padding: 2px 8px 2px 0; cursor: pointer; white-space: nowrap; }
+  .nodo:hover { background: var(--fondo-2); }
+  .nodo.activo { background: var(--azul); color: #fff; }
+  .nodo .flecha { width: 14px; text-align: center; font-size: 9px; color: #888; flex: none; }
+  .nodo.activo .flecha { color: #fff; }
+  .nodo svg { width: 15px; height: 15px; flex: none; }
+  .nodo .nombre { overflow: hidden; text-overflow: ellipsis; }
+  .nodo .sucio { color: var(--naranja); font-weight: bold; }
+  .nodo.activo .sucio { color: #fff; }
+
+  .propiedades { height: 46%; flex: none; display: flex; flex-direction: column; min-height: 80px; }
+  .titulo-panel { background: var(--azul); color: #fff; padding: 5px 10px; font-size: 13px; flex: none; }
+  .formulario { overflow: auto; padding: 8px 12px 14px; flex: 1; }
+  .campo { margin-bottom: 9px; }
+  .campo > label { display: block; font-size: 12px; color: #444; margin-bottom: 2px; }
+  .campo input[type=text], .campo select, .campo textarea { width: 100%; font: inherit; padding: 4px 6px; border: 0; border-bottom: 1px solid #bbb; background: transparent; }
+  .campo input[type=text]:focus, .campo select:focus, .campo textarea:focus { outline: none; border-bottom-color: var(--azul); }
+  .campo input[readonly] { color: var(--suave); }
+  .campo textarea { resize: vertical; min-height: 44px; }
+  .grupo { background: var(--fondo-2); border-radius: 3px; margin: 10px 0 6px; }
+  .grupo > summary { padding: 7px 10px; cursor: pointer; font-size: 12.5px; }
+  .grupo > div { padding: 2px 10px 8px; }
+  .margenes { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+  .check { display: flex; align-items: center; gap: 6px; font-size: 12.5px; margin: 6px 0; }
+  .vacio-panel { color: var(--suave); padding: 6px 0; }
+
+  /* ── Centro: pestañas y editor ── */
+  .centro { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .pestanas { display: flex; flex: none; border-bottom: 3px solid var(--azul); background: var(--fondo); overflow-x: auto; min-height: 30px; padding-left: 6px; }
+  .pestana { display: flex; align-items: center; gap: 6px; padding: 4px 8px 3px 10px; cursor: pointer; white-space: nowrap; border: 1px solid transparent; border-bottom: 0;
+             margin-top: 3px; border-radius: 3px 3px 0 0; max-width: 260px; }
+  .pestana:hover { background: var(--fondo-2); }
+  .pestana.activa { background: var(--azul); color: #fff; }
+  .pestana .nombre { overflow: hidden; text-overflow: ellipsis; }
+  .pestana .cerrar { border: 0; background: none; cursor: pointer; padding: 0 2px; font-size: 14px; line-height: 1; opacity: .7; color: inherit; }
+  .pestana .cerrar:hover { opacity: 1; }
+  .pestana .sucio { font-weight: bold; }
+  .zona-editor { flex: 1; position: relative; min-height: 0; }
+  #editor, #editor-respaldo { position: absolute; inset: 0; }
+  #editor-respaldo { width: 100%; height: 100%; border: 0; resize: none; padding: 8px 12px; font: 12.5px/1.5 ui-monospace, Consolas, monospace; outline: none; tab-size: 2; }
+  .bienvenida { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: var(--suave); padding: 30px; background: var(--fondo); }
+  .bienvenida h2 { color: var(--texto); font-size: 17px; margin: 0 0 8px; font-weight: 600; }
+  .bienvenida kbd { background: var(--fondo-2); border: 1px solid var(--borde); border-radius: 3px; padding: 0 5px; font-size: 11.5px; }
+  .recurso { position: absolute; inset: 0; background: var(--fondo); padding: 12px 16px; overflow: auto; }
+  .recurso .encabezado { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+  .recurso .encabezado a { color: var(--azul); min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+  .recurso .encabezado > svg { width:18px; height:18px; flex:none; color:var(--azul) }
+  .recurso .encabezado { height:32px; margin-bottom:6px }
+  .recurso:has(iframe) { background:#f6f6f6; padding:6px 8px 0; overflow:hidden }
+  .recurso iframe { width:100%; height:calc(100% - 38px); border:1px solid #ccc }
+  .recurso .boton-icono { background: var(--azul); border: 0; color: #fff; width: 30px; height: 28px; border-radius: 3px; cursor: pointer; display: grid; place-items: center; }
+  .recurso .boton-icono svg { width: 14px; height: 14px; fill: #fff; }
+  .recurso .vista { border: 1px dashed var(--borde); padding: 16px; display: inline-block; background: repeating-conic-gradient(#f3f3f3 0 25%, #fff 0 50%) 50% / 16px 16px; }
+  .recurso .vista img { max-width: 100%; max-height: 60vh; display: block; }
+
+  /* ── Derecha: vista previa ── */
+  .derecha { width: 42.5%; flex: none; display: flex; flex-direction: column; min-width: 0; }
+  .estado { flex: none; border-bottom: 3px solid var(--azul); padding: 6px 10px 4px; font-size: 12px; color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 30px; }
+  .estado.ok { color: var(--ok); }
+  .estado.error { color: var(--error); }
+  .estado.trabajando { color: var(--azul); }
+  .vista-previa { flex: 1; position: relative; background: #525659; min-height: 0; }
+  .vista-previa iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
+  .vista-previa .vacio { position: absolute; inset: 0; display: grid; place-items: center; color: #d0d3d6; text-align: center; padding: 24px; }
+  .panel-error { position: absolute; inset: 0; overflow: auto; background: var(--error-suave); padding: 18px; }
+  .panel-error h3 { margin: 0 0 6px; color: var(--error); font-size: 14px; }
+  .panel-error .lugar { font-family: ui-monospace, Consolas, monospace; margin-bottom: 10px; }
+  .panel-error .lugar a { color: var(--azul); cursor: pointer; text-decoration: underline; }
+  .panel-error pre { background: #fff; border: 1px solid #f5c2c0; border-radius: 3px; padding: 8px 0; margin: 0; overflow: auto; font: 12px/1.5 ui-monospace, Consolas, monospace; }
+  .panel-error pre div { padding: 0 10px; white-space: pre; }
+  .panel-error pre div.marcada { background: #fbd5d3; font-weight: 600; }
+  .panel-error pre .n { display: inline-block; width: 4ch; color: var(--suave); text-align: right; margin-right: 10px; user-select: none; }
+
+  /* ── Diálogo ── */
+  .velo { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: grid; place-items: center; z-index: 50; }
+  .dialogo { background: #fff; border-radius: 4px; width: min(420px, 92vw); box-shadow: 0 12px 40px rgba(0,0,0,.3); }
+  .dialogo h3 { margin: 0; padding: 10px 14px; background: var(--azul); color: #fff; font-size: 14px; font-weight: 500; border-radius: 4px 4px 0 0; }
+  .dialogo .contenido { padding: 14px; }
+  .dialogo .ayuda { color: var(--suave); font-size: 12px; margin: 2px 0 10px; }
+  .dialogo .error-dialogo { color: var(--error); font-size: 12px; min-height: 16px; }
+  .dialogo .botones { display: flex; justify-content: flex-end; gap: 8px; padding: 0 14px 14px; }
+  .dialogo .botones button { border: 1px solid var(--borde); background: #fff; padding: 5px 14px; border-radius: 3px; cursor: pointer; }
+  .dialogo .botones button.principal { background: var(--azul); color: #fff; border-color: var(--azul); }
+
+  @media (max-width: 767px) {
+    .cuerpo { flex-direction: column; overflow: auto; }
+    .izquierda, .derecha { width: auto !important; height: 45vh; flex: none; }
+    .centro { height: 60vh; flex: none; }
+    .divisor-v { display: none; }
+    .barra { overflow-x: auto; }
+    .marca span { display: none; }
+  }
+  .resultados { display:flex; align-items:center; border-bottom:2px solid var(--azul); }
+  .resultados .estado { flex:1; min-width:0; border:0; min-height:27px; }
+  .resultados button, .resultados a, .opcion { border:0; background:white; padding:5px 12px; cursor:pointer; text-align:left }
+  .resultados .actual { background:var(--azul); color:white }
+  #detalle-perfil { flex:1; padding:12px 22px; overflow:auto }
+  #historial li { padding:10px 0; border-bottom:1px solid var(--borde); overflow-wrap:anywhere }
+  #panel-helpers { position:relative; min-height:42px; height:12%; }
+  #editor-js, #respaldo-js { position:absolute; inset:0; width:100%; height:100%; border:0; resize:none; font:12px Consolas,monospace }
+  .grupo, .opcion { background:#dadada; border-radius:0; margin:8px 0 }
+  .opcion { display:block; width:100%; overflow-wrap:anywhere }
+  .opcion:hover, .grupo summary:hover { background:#ccc }
+  .pestana { border-radius:0 }
+  .nodo:not(.activo) svg { color:#f65c1b }
+  .grupo > div { background:#f6f6f6 }
+  .arbol, .propiedades { background:#f6f6f6 }
+  .titulo-panel { background:#2196e3 }
+  #bd-dialogo { width:min(680px,95vw); max-height:92vh; color:#232c37; border:none; border-radius:6px; padding:0; box-shadow:0 12px 48px #0004 }
+  #bd-dialogo[open] {display:flex;flex-direction:column}
+  #bd-dialogo::backdrop { background:#13223765 }
+  .bd-titulo,.bd-pie,.bd-fila { display:flex; align-items:center; gap:10px }
+  .bd-titulo,.bd-pie { padding:12px 18px; background:#f5f7f9 }
+  .bd-titulo h2 { margin:0; font-size:17px; flex:1 }
+  #bd-cuerpo { padding:15px 20px 4px; overflow:auto }
+  #bd-plantilla { font-weight:600; color:#0567ad; margin-bottom:10px }
+  #bd-dialogo button { border:1px solid #c6ced6; background:white; padding:7px 12px; border-radius:3px; cursor:pointer }
+  #bd-dialogo button:hover { border-color:var(--azul); color:var(--azul) }
+  #bd-dialogo button:disabled { opacity:.5;cursor:wait }
+  #bd-dialogo button.principal { background:var(--azul); color:white; border-color:var(--azul) }
+  #bd-quitar { margin-right:auto }
+  #bd-dialogo label { display:block; flex:1; min-width:0; font-size:12px; margin-bottom:11px }
+  #bd-dialogo input:not([type=checkbox]), #bd-dialogo select { width:100%;padding:6px; border:1px solid #bdc7d0; border-radius:3px; font:13px "Segoe UI",sans-serif; display:block; margin-top:4px; height:33px }
+  .bd-fila {align-items:end}
+  .bd-fila button {margin-bottom:11px}
+  #bd-campos { max-height:180px; overflow:auto; padding:4px 10px; background:#f5f7f9 }
+  #bd-campos label {display:grid; grid-template-columns:22px 1fr 1fr; align-items:center; gap:4px; margin:0; overflow-wrap:anywhere}
+  #bd-estado {color:#126d45; margin:10px 0}
+  #bd-estado.error {color:#ac2424}
+  #bd-previa { max-height:200px; overflow:auto; background:#f3f6f9; padding:10px; font:12px Consolas,monospace; white-space:pre-wrap; overflow-wrap:anywhere }
+  #bd-dialogo small,#bd-dialogo details p {color:#586572;font-size:12px}
+  #bd-dialogo summary {cursor:pointer;padding:5px 0}
+  @media(max-width:540px){.bd-fila,.bd-pie{flex-wrap:wrap}.bd-fila label{flex-basis:40%!important}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <!-- Íconos de archivo de Word, Excel y Acrobat (versión Microsoft 365 / Adobe actual): hoja con franjas de color y, en Word y Excel, la ficha con la letra. -->
+  <clipPath id="hoja-tipo"><rect x="9" y="3" width="21" height="26" rx="3"/></clipPath>
+  <symbol id="i-tipo-docx" viewBox="0 0 32 32">
+    <g clip-path="url(#hoja-tipo)"><rect x="9" y="3" width="21" height="8" fill="#41a5ee"/><rect x="9" y="11" width="21" height="9" fill="#2b7cd3"/><rect x="9" y="20" width="21" height="5" fill="#185abd"/><rect x="9" y="25" width="21" height="4" fill="#103f91"/></g>
+    <rect x="2" y="8" width="17" height="17" rx="2.5" fill="#185abd"/>
+    <path d="M5 12.8 7.6 21l2.9-6.3 2.9 6.3 2.6-8.2" stroke="#fff" stroke-width="1.9" stroke-linejoin="miter"/>
+  </symbol>
+  <symbol id="i-tipo-xlsx" viewBox="0 0 32 32">
+    <g clip-path="url(#hoja-tipo)"><rect x="9" y="3" width="21" height="8" fill="#33c481"/><rect x="9" y="11" width="21" height="9" fill="#21a366"/><rect x="9" y="20" width="21" height="5" fill="#107c41"/><rect x="9" y="25" width="21" height="4" fill="#185c37"/>
+      <path d="M21 3v26M9 11h21M9 20h21" stroke="#fff" stroke-opacity=".35"/></g>
+    <rect x="2" y="8" width="17" height="17" rx="2.5" fill="#107c41"/>
+    <path d="m5.3 12.6 10.4 8.8m0-8.8L5.3 21.4" stroke="#fff" stroke-width="1.9"/>
+  </symbol>
+  <symbol id="i-tipo-pdf" viewBox="0 0 32 32">
+    <path d="M8 3h12l7 7v16a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z" fill="#eb1000"/>
+    <path d="M20 3v4a3 3 0 0 0 3 3h4z" fill="#8e0a00"/>
+    <path d="M9.5 23.6c4-2.6 7.5-10.1 7-14.6-.1-1.2-1.2-1-1.3.5-.2 4.5 3.8 9.5 8.8 10.2 1.8.3 1.5-1.5-.5-1.5-5.5 0-11 2.3-14 5.4z" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="i-carpeta" viewBox="0 0 16 16"><path fill="#e8711a" d="M1 3.5C1 2.7 1.7 2 2.5 2h3.6l1.5 1.6h5.9c.8 0 1.5.7 1.5 1.5v7.4c0 .8-.7 1.5-1.5 1.5h-11C1.7 14 1 13.3 1 12.5z"/></symbol>
+  <symbol id="i-carpeta-abierta" viewBox="0 0 16 16"><path fill="#e8711a" d="M1 3.5C1 2.7 1.7 2 2.5 2h3.6l1.5 1.6h5.4c.8 0 1.5.7 1.5 1.5V6H4.1c-.6 0-1.2.4-1.4 1L1 12.2z"/><path fill="#f39b4e" d="M3.3 7h11.4c.6 0 1 .6.8 1.2l-1.7 5c-.2.5-.6.8-1.1.8H1.6z"/></symbol>
+  <symbol id="i-plantilla" viewBox="0 0 16 16"><path fill="#e8711a" d="M3 1h6.5L13 4.5V14c0 .6-.4 1-1 1H3c-.6 0-1-.4-1-1V2c0-.6.4-1 1-1z"/><path fill="#fff" d="M9.5 1v3.5H13zM4.5 7h6v1h-6zm0 2h6v1h-6zm0 2h4v1h-4z" opacity=".9"/></symbol>
+  <symbol id="i-codigo" viewBox="0 0 16 16"><path fill="#90a4ae" d="M3 1h6.5L13 4.5V14c0 .6-.4 1-1 1H3c-.6 0-1-.4-1-1V2c0-.6.4-1 1-1z"/><path fill="#fff" d="M6.3 8 7.4 6.9 6.7 6.2 4.9 8l1.8 1.8.7-.7zm3.4 0L8.6 9.1l.7.7L11.1 8 9.3 6.2l-.7.7z"/></symbol>
+  <symbol id="i-datos" viewBox="0 0 16 16"><ellipse cx="8" cy="3.5" rx="5.5" ry="2" fill="#e8711a"/><path fill="#e8711a" d="M2.5 4.8c1 .9 3.1 1.4 5.5 1.4s4.5-.5 5.5-1.4v2.7c0 1.1-2.5 2-5.5 2s-5.5-.9-5.5-2zm0 4c1 .9 3.1 1.4 5.5 1.4s4.5-.5 5.5-1.4v2.7c0 1.1-2.5 2-5.5 2s-5.5-.9-5.5-2z"/></symbol>
+  <symbol id="i-ajustes" viewBox="0 0 16 16"><path fill="#607d8b" d="M9.4 1l.4 1.9 1.3.6 1.6-1.1 1.4 1.4-1.1 1.6.5 1.3 2 .4v2l-2 .4-.5 1.3 1.1 1.6-1.4 1.4-1.6-1.1-1.3.5-.4 2H7.4L7 13.1l-1.3-.5-1.6 1.1-1.4-1.4 1.1-1.6-.5-1.3L1.3 9V7l2-.4.5-1.3-1.1-1.6 1.4-1.4 1.6 1.1L7 2.9 7.4 1zM8.4 5.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8z"/></symbol>
+  <symbol id="i-recurso" viewBox="0 0 16 16"><path fill="#fff" stroke="#9e9e9e" d="M3.5 1.5h6l3 3v9c0 .3-.2.5-.5.5H3.5c-.3 0-.5-.2-.5-.5v-11.5c0-.3.2-.5.5-.5z"/><path fill="#e8711a" d="M4.5 12.5l2.2-3 1.6 2 1.2-1.4 2 2.4z"/></symbol>
+  <symbol id="i-ejecutar" viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z"/></symbol>
+  <symbol id="i-guardar" viewBox="0 0 16 16"><path d="M2 2h9.5L14 4.5V14H2zm2 1v3.5h6.5V3zm4.5.6h1.3v2.2H8.5zM4 9v4h8V9z"/></symbol>
+  <symbol id="i-guardar-todo" viewBox="0 0 16 16"><path d="M4 1h8l2.5 2.5V12H13V4.1L11.4 2.5H4zM1.5 4h8L12 6.5V15H1.5zm1.8 1v2.8h5V5zM3 10v3.5h7V10z"/></symbol>
+  <symbol id="i-mas" viewBox="0 0 16 16"><path d="M7 2h2v5h5v2H9v5H7V9H2V7h5z"/></symbol>
+  <symbol id="i-plegar" viewBox="0 0 16 16"><path d="M2 3h12v1.6H2zm0 8.4h12V13H2zM8 5.5l3 3H9v2H7v-2H5z" transform="rotate(180 8 8)"/></symbol>
+  <symbol id="i-bajar" viewBox="0 0 16 16"><path d="M7 1h2v7.2l2.6-2.6 1.4 1.4L8 12 3 7l1.4-1.4L7 8.2zM2 13h12v2H2z"/></symbol>
+  <symbol id="i-subir" viewBox="0 0 16 16"><path d="M7 12h2V4.8l2.6 2.6L13 6 8 1 3 6l1.4 1.4L7 4.8zM2 13h12v2H2z"/></symbol>
+  <symbol id="i-ojo" viewBox="0 0 16 16"><path d="M8 3C4.4 3 1.6 5.4.5 8c1.1 2.6 3.9 5 7.5 5s6.4-2.4 7.5-5C14.4 5.4 11.6 3 8 3zm0 8.2A3.2 3.2 0 1 1 8 4.8a3.2 3.2 0 0 1 0 6.4zm0-5a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6z"/></symbol>
+</svg>
+
+<header class="barra">
+  <div class="marca">
+    <img src="/data-join.png" alt="DATA JOIN" width="25" height="25">
+    <span>DJreport</span><small>Studio</small>
+  </div>
+  <div class="menu-contenedor">
+    <button class="accion" id="ejecutar" disabled title="Ejecutar con lo editado, aunque no esté guardado (F8 o Ctrl+Enter)">
+      <svg><use href="#i-ejecutar"/></svg>Ejecutar
+    </button>
+    <button class="accion" id="abrir-menu-ejecutar" disabled title="Más formas de ejecutar" style="padding:6px 5px">▾</button>
+    <div class="menu" id="menu-ejecutar" hidden>
+      <button data-salida="nueva">Ejecutar en una pestaña nueva</button>
+      <button data-salida="descargar">Ejecutar y descargar</button>
+      <button data-salida="html">Ver el HTML antes de imprimir</button>
+    </div>
+  </div>
+  <button class="accion" id="guardar" disabled title="Guardar la pestaña activa (Ctrl+S)"><svg><use href="#i-guardar"/></svg>Guardar</button>
+  <button class="accion" id="guardar-todo" disabled title="Guardar todas las pestañas (Ctrl+Shift+S)"><svg><use href="#i-guardar-todo"/></svg>Guardar todo</button>
+  <button class="accion" id="enlace" title="Copiar enlace a la plantilla">🔗 Enlace</button>
+  <label class="datos" title="Datos con los que se ejecuta la plantilla">Datos
+    <select id="fuente" disabled><option value="">ejemplo.json</option></select>
+  </label>
+  <button class="accion" id="bd-abrir" disabled title="Usar una fuente de datos de solo lectura"><svg><use href="#i-datos"/></svg>Base de datos</button>
+  <div class="espacio"></div>
+  <div class="aviso" id="aviso-barra"></div>
+  <button class="accion" id="ajustes" title="Configuración de la plantilla">⚙</button>
+</header>
+
+<div class="cuerpo">
+  <aside class="izquierda" id="izquierda">
+    <div class="herramientas">
+      <div class="menu-contenedor">
+        <button class="herramienta" id="abrir-menu-nuevo" title="Nuevo"><svg><use href="#i-mas"/></svg></button>
+        <div class="menu" id="menu-nuevo" hidden>
+          <button data-nuevo="plantilla">Plantilla…</button>
+          <button data-nuevo="archivo">Archivo de texto en la plantilla…</button>
+          <button data-nuevo="recurso">Subir recurso (logo, fuente)…</button>
+        </div>
+      </div>
+      <input id="buscar" type="search" placeholder="Filtrar…" autocomplete="off">
+      <button class="herramienta" id="plegar" title="Plegar todo"><svg><use href="#i-plegar"/></svg></button>
+    </div>
+    <div class="formatos" id="formatos" role="group" aria-label="Filtrar plantillas por formato"></div>
+    <nav class="arbol" id="arbol"></nav>
+    <div class="divisor-h" id="divisor-propiedades"></div>
+    <section class="propiedades" id="panel-propiedades">
+      <div class="titulo-panel">Propiedades</div>
+      <div class="formulario" id="propiedades"><div class="vacio-panel">Elige una plantilla o un archivo.</div></div>
+    </section>
+  </aside>
+  <div class="divisor-v" id="divisor-izquierda"></div>
+
+  <main class="centro">
+    <div class="pestanas" id="pestanas"></div>
+    <div class="zona-editor">
+      <div id="editor"></div>
+      <textarea id="editor-respaldo" spellcheck="false" hidden></textarea>
+      <div class="recurso" id="recurso" hidden></div>
+      <div class="bienvenida" id="bienvenida">
+        <div>
+          <img src="/data-join.png" alt="DATA JOIN" width="52" height="52"><h2>DJreport</h2>
+          Abre una plantilla del árbol para editarla.<br>
+          <kbd>F8</kbd> ejecutar · <kbd>Ctrl</kbd>+<kbd>S</kbd> guardar · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> guardar todo<br><br>
+          Las plantillas viven en <code>BACKEND/comun/documentos/plantillas/&lt;ÁREA&gt;/&lt;código&gt;/</code> y se versionan en git.
+        </div>
+      </div>
+    </div>
+    <div id="separador-helpers" class="divisor-h" hidden></div>
+    <section id="panel-helpers" hidden>
+      <div id="editor-js"></div>
+      <textarea id="respaldo-js" spellcheck="false" hidden></textarea>
+    </section>
+  </main>
+  <div class="divisor-v" id="divisor-derecha"></div>
+
+  <section class="derecha" id="derecha">
+    <div class="resultados">
+      <span id="tipo-vista" hidden></span><div class="estado" id="estado">Vista previa</div>
+      <a id="descarga" hidden>Descargar</a>
+      <button id="reporte" class="actual">Reporte</button><button id="perfil">Perfil</button>
+    </div>
+    <section id="detalle-perfil" hidden><h3>Ejecuciones</h3><ol id="historial"></ol></section>
+    <div class="vista-previa">
+      <div class="vacio" id="vacio-previa">Ejecuta una plantilla (F8) para ver aquí el resultado.</div>
+      <iframe allowfullscreen id="visor" title="Vista previa" hidden></iframe>
+      <div class="panel-error" id="panel-error" hidden>
+        <h3 id="error-titulo"></h3>
+        <div class="lugar" id="error-lugar"></div>
+        <pre id="error-codigo"></pre>
+      </div>
+    </div>
+  </section>
+</div>
+
+<dialog id="bd-dialogo" aria-labelledby="bd-titulo">
+  <div class="bd-titulo"><h2 id="bd-titulo">Base de datos</h2><button id="bd-cerrar" aria-label="Cerrar">×</button></div>
+  <div id="bd-cuerpo">
+    <div id="bd-plantilla"></div>
+    <label>Conexión<select id="bd-conexion"></select></label>
+    <section id="bd-empresa" hidden>
+      <div class="bd-fila"><label>Buscar por nombre, código o número<input id="bd-buscar" type="search" placeholder="Últimos 50 registros"></label>
+        <button id="bd-listar">Buscar</button></div>
+      <label id="bd-etiqueta">Registro<select id="bd-registro"></select></label>
+      <div class="bd-fila" id="bd-proforma" hidden>
+        <label>Cliente<input id="bd-cliente" maxlength="250"></label>
+        <label>Atención<input id="bd-atencion" maxlength="250"></label>
+        <label style="max-width:105px">Cantidad<input id="bd-cantidad" type="number" min="1" max="999999" value="1"></label>
+      </div>
+      <div class="bd-fila" id="bd-costeo" hidden>
+        <label>Tipo de cambio<input id="bd-cambio" inputmode="decimal" placeholder="Obligatorio"></label>
+        <label>Utilidad (%)<input id="bd-utilidad" inputmode="decimal" placeholder="16"></label>
+      </div>
+    </section>
+    <section id="bd-externa" hidden>
+      <div id="bd-credenciales">
+        <div class="bd-fila">
+          <label>Servidor<input value="127.0.0.1" readonly></label>
+          <label>Puerto<input id="bd-puerto" type="number" value="5432"></label>
+          <label>Base<input id="bd-base" autocomplete="off"></label>
+          <label>Esquema<input id="bd-esquema" value="public"></label>
+        </div>
+        <div class="bd-fila">
+          <label>Usuario de lectura<input id="bd-usuario" autocomplete="off"></label>
+          <label>Contraseña<input id="bd-clave" type="password" autocomplete="off"></label>
+        </div>
+      </div>
+      <div class="bd-fila"><button id="bd-conectar">Conectar</button><label>Tabla o vista<select id="bd-tabla"></select></label></div>
+      <div id="bd-opciones" hidden>
+        <div class="bd-fila">
+          <label>Filtrar por<select id="bd-filtro"></select></label>
+          <label>Igual a<input id="bd-valor"></label>
+          <label>Ordenar por<select id="bd-orden"></select></label>
+        </div>
+        <label>Lista de destino<input id="bd-lista" placeholder="Ej. items o filas. Deja vacío para un solo registro."></label>
+        <details open><summary>Columnas y campos de la plantilla</summary>
+          <p>Marca los campos que quieras usar. Puedes cambiar el destino, por ejemplo a cliente.nombre.</p>
+          <div id="bd-campos"></div>
+        </details>
+      </div>
+      <small>Solo lectura · Hasta 200 filas. Para otras conexiones usa el archivo local de perfiles de DJreport.</small>
+    </section>
+    <p id="bd-estado" role="status"></p>
+    <pre id="bd-previa" hidden></pre>
+  </div>
+  <div class="bd-pie"><button id="bd-quitar">Volver a la muestra</button><button id="bd-probar">Ver datos</button><button class="principal" id="bd-aplicar">Usar y ejecutar</button></div>
+</dialog>
+<div class="velo" id="velo" hidden>
+  <form class="dialogo" id="dialogo">
+    <h3 id="dialogo-titulo"></h3>
+    <div class="contenido" id="dialogo-contenido"></div>
+    <div class="botones">
+      <button type="button" id="dialogo-cancelar">Cancelar</button>
+      <button type="submit" class="principal" id="dialogo-aceptar">Aceptar</button>
+    </div>
+  </form>
+</div>
+
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const CABECERAS = { 'Content-Type': 'application/json', 'X-Estudio-Documentos': '1' };
+const ARCHIVO_CONFIGURACION = 'configuracion.json';
+const ARCHIVO_EJEMPLO = 'ejemplo.json';
+const TEXTO = /\.(handlebars|j2|html?|css|json|txt|js|svg|xml|csv|md)$/i;
+
+const fuentesBD = new Map();
+const estado = {
+  arbol: [],                 // [{area, plantillas:[{codigo, receta, descripcion, archivo_principal, tiene_reales, archivos:[...]}]}]
+  abiertos: new Set(),       // nodos expandidos: 'area:X' y 'plantilla:codigo'
+  seleccion: null,           // {tipo:'plantilla'|'archivo'|'area', codigo, nombre, area}
+  buffers: new Map(),        // 'codigo/nombre' → {codigo, nombre, original, actual, modelo}
+  pestanas: [],              // claves de buffers abiertos en pestañas
+  activa: null,              // clave de la pestaña activa
+  previa: { codigo: null, url: null, nombre: '' },
+  monaco: null, editor: null, respaldo: false,
+  generando: 0,
+};
+
+// ── Utilidades ─────────────────────────────────────────────────────────
+
+const clave = (codigo, nombre) => `${codigo}/${nombre}`;
+const plantillaDe = (codigo) => estado.arbol.flatMap((a) => a.plantillas).find((p) => p.codigo === codigo);
+const areaDe = (codigo) => (estado.arbol.find((a) => a.plantillas.some((p) => p.codigo === codigo)) || {}).area;
+const sucio = (buffer) => buffer && buffer.actual !== buffer.original;
+const sucios = (codigo) => [...estado.buffers.values()].filter((b) => sucio(b) && (!codigo || b.codigo === codigo));
+
+function lenguaje(nombre) {
+  const extension = nombre.split('.').pop().toLowerCase();
+  return { handlebars: 'handlebars', j2: 'twig', html: 'html', htm: 'html', css: 'css', json: 'json', js: 'javascript', svg: 'xml', xml: 'xml', md: 'markdown' }[extension] || 'plaintext';
+}
+
+const tiposDocumento = {
+  docx: {nombre:'Word', letra:'W'}, pdf: {nombre:'PDF', letra:'PDF'}, xlsx: {nombre:'Excel', letra:'X'},
+};
+let filtroFormato = '';
+function distintivo(tipo) {
+  const marca = document.createElement('span');
+  marca.className = 'tipo-documento tipo-' + tipo;
+  marca.append(svg('i-tipo-' + tipo));
+  marca.title = tiposDocumento[tipo].nombre;
+  marca.setAttribute('aria-label', marca.title);
+  return marca;
+}
+for (const [tipo, datos] of Object.entries(tiposDocumento)) {
+  const boton = document.createElement('button');
+  boton.append(distintivo(tipo), datos.nombre);
+  boton.title = 'Filtrar por ' + datos.nombre + ' · pulsa otra vez para ver todos';
+  boton.setAttribute('aria-pressed','false');
+  boton.onclick = () => {
+    filtroFormato = filtroFormato === tipo ? '' : tipo;
+    for (const b of $('formatos').children) b.setAttribute('aria-pressed',String(b === boton && !!filtroFormato));
+    if (filtroFormato) {
+      for (const area of estado.arbol) {
+        if (area.plantillas.some(p => p.receta === tipo)) estado.abiertos.add('area:' + area.area);
+      }
+    }
+    dibujarArbol();
+  };
+  $('formatos').append(boton);
+}
+
+function icono(nombre, plantilla) {
+  if (nombre === plantilla?.recurso || nombre === plantilla?.archivo_principal) return plantilla.receta;
+  if (/\.(docx|xlsx|pdf)$/i.test(nombre)) return nombre.split('.').pop().toLowerCase();
+  if (nombre === ARCHIVO_CONFIGURACION) return 'i-ajustes';
+  if (nombre === ARCHIVO_EJEMPLO) return 'i-datos';
+  return TEXTO.test(nombre) && !/\.svg$/i.test(nombre) ? 'i-codigo' : 'i-recurso';
+}
+
+function svg(id) {
+  const elemento = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  const uso = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+  uso.setAttribute('href', '#' + id);
+  elemento.append(uso);
+  return elemento;
+}
+
+async function pedirJson(url, opciones = {}) {
+  const respuesta = await fetch(url, opciones);
+  const datos = await respuesta.json().catch(() => ({ mensaje: `Error ${respuesta.status}` }));
+  if (!respuesta.ok) throw Object.assign(new Error(datos.mensaje || `Error ${respuesta.status}`), { datos });
+  return datos;
+}
+
+function avisar(texto, tipo = '') {
+  const elemento = $('estado');
+  elemento.textContent = texto;
+  elemento.className = 'estado' + (tipo ? ' ' + tipo : '');
+}
+
+function avisoBarra(texto) {
+  $('aviso-barra').textContent = texto;
+  clearTimeout(avisoBarra.t);
+  if (texto) avisoBarra.t = setTimeout(() => ($('aviso-barra').textContent = ''), 4000);
+}
+
+// ── Árbol ──────────────────────────────────────────────────────────────
+
+async function cargarArbol() {
+  try {
+    estado.arbol = await pedirJson('/api/arbol');
+  } catch (error) {
+    avisar(error.message, 'error');
+    return;
+  }
+  dibujarArbol();
+}
+
+function dibujarArbol() {
+  const filtro = $('buscar').value.trim().toLowerCase();
+  const arbol = $('arbol');
+  arbol.replaceChildren();
+  for (const { area, plantillas } of estado.arbol) {
+    const visibles = plantillas.filter(p => !filtroFormato || p.receta === filtroFormato).filter((p) => !filtro || p.codigo.includes(filtro) || p.muestra?.toLowerCase().includes(filtro) || area.toLowerCase().includes(filtro)
+      || p.archivos.some((a) => a.nombre.toLowerCase().includes(filtro)));
+    if (!visibles.length) continue;
+    const abierta = filtro || estado.abiertos.has('area:' + area);
+    arbol.append(nodo({
+      nivel: 0, texto: area, icono: abierta ? 'i-carpeta-abierta' : 'i-carpeta', flecha: abierta ? '▼' : '▶',
+      activo: estado.seleccion && estado.seleccion.tipo === 'area' && estado.seleccion.area === area,
+      clic: () => { alternar('area:' + area); estado.seleccion = { tipo: 'area', area }; dibujarArbol(); dibujarPropiedades(); },
+    }));
+    if (!abierta) continue;
+    for (const plantilla of visibles) {
+      const expandida = filtro || estado.abiertos.has('plantilla:' + plantilla.codigo);
+      const haySucios = sucios(plantilla.codigo).length > 0;
+      arbol.append(nodo({
+        nivel: 1, texto: plantilla.codigo, icono: plantilla.receta, flecha: expandida ? '▼' : '▶', sucio: haySucios,
+        titulo: plantilla.descripcion || plantilla.codigo,
+        activo: estado.seleccion && estado.seleccion.tipo === 'plantilla' && estado.seleccion.codigo === plantilla.codigo,
+        clicFlecha: () => { alternar('plantilla:' + plantilla.codigo); dibujarArbol(); },
+        clic: () => abrirPlantilla(plantilla.codigo),
+      }));
+      for (const archivo of plantilla.archivos) {
+        const entidad = plantilla.motor === 'handlebars' &&
+          (archivo.nombre === ARCHIVO_EJEMPLO || archivo.nombre === plantilla.recurso);
+        if (!expandida && !entidad) continue;
+        if (plantilla.motor === 'handlebars' && archivo.nombre === plantilla.archivo_principal) continue;
+        const buffer = estado.buffers.get(clave(plantilla.codigo, archivo.nombre));
+        arbol.append(nodo({
+          nivel: entidad ? 1 : 2, texto: archivo.nombre === ARCHIVO_EJEMPLO && plantilla.muestra ? plantilla.muestra : archivo.nombre, icono: icono(archivo.nombre, plantilla), sucio: sucio(buffer),
+          activo: estado.seleccion && estado.seleccion.tipo === 'archivo' && estado.seleccion.codigo === plantilla.codigo
+            && estado.seleccion.nombre === archivo.nombre,
+          clic: () => abrirArchivo(plantilla.codigo, archivo.nombre),
+        }));
+      }
+    }
+  }
+  if (!arbol.children.length) {
+    const vacio = document.createElement('div');
+    vacio.className = 'vacio-panel';
+    vacio.style.padding = '8px 12px';
+    vacio.textContent = filtro ? 'Nada coincide con el filtro.' : 'No hay plantillas. Crea una con el botón +.';
+    arbol.append(vacio);
+  }
+}
+
+function nodo({ nivel, texto, icono: idIcono, flecha = '', activo, sucio: estaSucio, titulo, clic, clicFlecha }) {
+  const elemento = document.createElement('div');
+  elemento.className = 'nodo' + (activo ? ' activo' : '');
+  elemento.style.paddingLeft = (4 + nivel * 16) + 'px';
+  elemento.title = titulo || texto;
+  const marca = document.createElement('span');
+  marca.className = 'flecha';
+  marca.textContent = flecha;
+  if (clicFlecha) marca.addEventListener('click', (evento) => { evento.stopPropagation(); clicFlecha(); });
+  const nombre = document.createElement('span');
+  nombre.className = 'nombre';
+  nombre.textContent = texto;
+  elemento.append(marca, tiposDocumento[idIcono] ? distintivo(idIcono) : svg(idIcono), nombre);
+  if (estaSucio) {
+    const punto = document.createElement('span');
+    punto.className = 'sucio';
+    punto.textContent = '*';
+    elemento.append(punto);
+  }
+  elemento.addEventListener('click', clic);
+  return elemento;
+}
+
+function alternar(id) {
+  if (estado.abiertos.has(id)) estado.abiertos.delete(id); else estado.abiertos.add(id);
+}
+
+// ── Buffers, pestañas y editor ─────────────────────────────────────────
+
+async function buffer(codigo, nombre) {
+  const id = clave(codigo, nombre);
+  if (estado.buffers.has(id)) return estado.buffers.get(id);
+  const nuevo = { codigo, nombre, original: null, actual: null, modelo: null, texto: TEXTO.test(nombre) };
+  if (nuevo.texto) {
+    const { contenido } = await pedirJson(`/api/archivo?codigo=${encodeURIComponent(codigo)}&nombre=${encodeURIComponent(nombre)}`);
+    if (estado.buffers.has(id)) return estado.buffers.get(id);
+    nuevo.original = nuevo.actual = contenido;
+  }
+  estado.buffers.set(id, nuevo);
+  return nuevo;
+}
+
+async function abrirPlantilla(codigo) {
+  const plantilla = plantillaDe(codigo);
+  if (!plantilla) return;
+  estado.abiertos.add('area:' + areaDe(codigo));
+  if (plantilla.motor !== 'handlebars') estado.abiertos.add('plantilla:' + codigo);
+  estado.seleccion = { tipo: 'plantilla', codigo };
+  await abrirPestana(codigo, plantilla.recurso || plantilla.archivo_principal);
+  estado.seleccion = { tipo: 'plantilla', codigo };
+  dibujarArbol();
+  dibujarPropiedades();
+}
+
+async function abrirArchivo(codigo, nombre) {
+  estado.seleccion = { tipo: 'archivo', codigo, nombre };
+  await abrirPestana(codigo, nombre);
+  dibujarArbol();
+  dibujarPropiedades();
+}
+
+async function abrirPestana(codigo, nombre) {
+  try {
+    await buffer(codigo, nombre);
+  } catch (error) {
+    avisoBarra(error.message);
+    return;
+  }
+  const id = clave(codigo, nombre);
+  if (!estado.pestanas.includes(id)) estado.pestanas.push(id);
+  activar(id);
+}
+
+function activar(id) {
+  estado.activa = id;
+  const actual = id && estado.buffers.get(id);
+  $('bienvenida').hidden = !!actual;
+  $('recurso').hidden = !actual || actual.texto;
+  $('editor').style.visibility = actual && actual.texto && !estado.respaldo ? 'visible' : 'hidden';
+  $('editor-respaldo').hidden = !(actual && actual.texto && estado.respaldo);
+  mostrarHelpers(actual);
+  if (actual && actual.texto) mostrarEnEditor(actual);
+  if (actual && !actual.texto) mostrarRecurso(actual);
+  if (actual) {
+    const plantilla = plantillaDe(actual.codigo);
+    estado.seleccion = plantilla && actual.nombre === (plantilla.recurso || plantilla.archivo_principal)
+      ? { tipo: 'plantilla', codigo: actual.codigo } : { tipo: 'archivo', codigo: actual.codigo, nombre: actual.nombre };
+    history.replaceState(null, '', '#' + encodeURIComponent(actual.codigo));
+    cargarFuentes(actual.codigo);
+  }
+  dibujarPestanas();
+  dibujarArbol();
+  dibujarPropiedades();
+  actualizarBotones();
+}
+
+function dibujarPestanas() {
+  const contenedor = $('pestanas');
+  contenedor.replaceChildren();
+  for (const id of estado.pestanas) {
+    const b = estado.buffers.get(id);
+    if (!b) continue;
+    const plantilla = plantillaDe(b.codigo);
+    const principal = plantilla && b.nombre === (plantilla.recurso || plantilla.archivo_principal);
+    const pestana = document.createElement('div');
+    pestana.className = 'pestana' + (id === estado.activa ? ' activa' : '');
+    pestana.title = `${areaDe(b.codigo) || ''}/${b.codigo}/${b.nombre}`;
+    const nombre = document.createElement('span');
+    nombre.className = 'nombre';
+    nombre.textContent = principal ? b.codigo : b.nombre === ARCHIVO_EJEMPLO && plantilla?.muestra
+      ? plantilla.muestra : b.nombre === plantilla?.recurso ? b.nombre : `${b.nombre} · ${b.codigo}`;
+    if (principal) pestana.append(distintivo(plantilla.receta));
+    pestana.append(nombre);
+    if (sucio(b) || (principal && sucios(b.codigo).some(x => ['helpers.js', ARCHIVO_CONFIGURACION].includes(x.nombre)))) {
+      const marca = document.createElement('span');
+      marca.className = 'sucio';
+      marca.textContent = '*';
+      pestana.append(marca);
+    }
+    const cerrar = document.createElement('button');
+    cerrar.className = 'cerrar';
+    cerrar.textContent = '×';
+    cerrar.title = 'Cerrar';
+    cerrar.addEventListener('click', (evento) => { evento.stopPropagation(); cerrarPestana(id); });
+    pestana.append(cerrar);
+    pestana.addEventListener('click', () => activar(id));
+    pestana.addEventListener('auxclick', (evento) => { if (evento.button === 1) cerrarPestana(id); });
+    contenedor.append(pestana);
+  }
+}
+
+function cerrarPestana(id) {
+  const b = estado.buffers.get(id);
+  if (sucio(b) && !confirm(`«${b.nombre}» de ${b.codigo} tiene cambios sin guardar. ¿Cerrar y descartarlos?`)) return;
+  const indice = estado.pestanas.indexOf(id);
+  if (sucio(b)) cambiarTexto(b, b.original);
+  estado.pestanas.splice(indice, 1);
+  if (b?.modelo && estado.helpers?.getModel() === b.modelo) estado.helpers.setModel(null);
+  if (b && b.modelo) b.modelo.dispose();
+  // configuracion.json puede seguir editándose desde Propiedades sin pestaña: solo se olvida si está limpio.
+  if (b && !sucio(b)) estado.buffers.delete(id);
+  else if (b) b.modelo = null;
+  if (estado.activa === id) activar(estado.pestanas[Math.min(indice, estado.pestanas.length - 1)] || null);
+  else {
+    dibujarPestanas();
+    mostrarHelpers(estado.buffers.get(estado.activa));
+  }
+}
+
+async function mostrarHelpers(actual) {
+  const plantilla = actual && plantillaDe(actual.codigo);
+  const visible = plantilla && plantilla.archivo_principal === actual.nombre
+    && actual.nombre === 'content.handlebars';
+  $('panel-helpers').hidden = $('separador-helpers').hidden = !visible;
+  if (!visible) return;
+  const b = await buffer(actual.codigo, 'helpers.js');
+  if (estado.buffers.get(estado.activa) !== actual) return;
+  if (estado.respaldo) {
+    const area = $('respaldo-js');
+    area.hidden = false;
+    area.value = b.actual;
+    area.oninput = () => cambiarTexto(b, area.value);
+  } else if (estado.monaco) {
+    if (!estado.helpers) estado.helpers = estado.monaco.editor.create($('editor-js'), {
+      model:null, automaticLayout:true, minimap:{enabled:false}, fontSize:12, tabSize:2,
+      scrollBeyondLastLine:false,
+    });
+    prepararModelo(b);
+    estado.helpers.setModel(b.modelo);
+  }
+}
+
+function prepararModelo(b) {
+  if (!b.modelo) {
+    b.modelo = estado.monaco.editor.createModel(b.actual, lenguaje(b.nombre));
+    b.modelo.onDidChangeContent(() => cambiarTexto(b, b.modelo.getValue(), true));
+  }
+}
+
+function mostrarEnEditor(b) {
+  if (estado.respaldo) {
+    const area = $('editor-respaldo');
+    area.value = b.actual;
+    area.oninput = () => cambiarTexto(b, area.value);
+    return;
+  }
+  if (!estado.editor) return;
+  prepararModelo(b);
+  estado.editor.setModel(b.modelo);
+  estado.editor.focus();
+}
+
+function cambiarTexto(b, texto, desdeModelo = false) {
+  const antes = sucio(b);
+  b.actual = texto;
+  if (!desdeModelo && b.modelo && b.modelo.getValue() !== texto) b.modelo.setValue(texto);
+  if (b.nombre === ARCHIVO_CONFIGURACION && estado.seleccion && estado.seleccion.codigo === b.codigo
+      && !document.activeElement.closest('#propiedades')) dibujarPropiedades();
+  if (antes !== sucio(b)) { dibujarPestanas(); dibujarArbol(); }
+  actualizarBotones();
+}
+
+function mostrarRecurso(b) {
+  const panel = $('recurso');
+  panel.replaceChildren();
+  const url = `/api/recurso?codigo=${encodeURIComponent(b.codigo)}&nombre=${encodeURIComponent(b.nombre)}&t=${Date.now()}`;
+  const encabezado = document.createElement('div');
+  encabezado.className = 'encabezado';
+  const enlace = document.createElement('a');
+  enlace.href = url;
+  enlace.target = '_blank';
+  enlace.textContent = b.nombre;
+  encabezado.append(b.nombre === plantillaDe(b.codigo)?.recurso ? distintivo('docx') : svg('i-recurso'), enlace,
+    botonIcono('i-bajar', 'Descargar', () => { const a = document.createElement('a'); a.href = url; a.download = b.nombre; a.click(); }),
+    botonIcono('i-subir', 'Reemplazar con otro archivo', () => subirRecurso(b.codigo, b.nombre)),
+    botonIcono('i-ojo', 'Abrir en una pestaña nueva', () => window.open(url, '_blank')));
+  panel.append(encabezado);
+  if (b.nombre === plantillaDe(b.codigo)?.recurso) {
+    const vista = document.createElement('iframe');
+    vista.title = 'Contenido de la plantilla Word';
+    vista.src = '/visor-word?' + new URLSearchParams({codigo:b.codigo,nombre:b.nombre});
+    panel.append(vista);
+    return;
+  }
+  if (/\.(png|jpe?g|gif|webp|svg)$/i.test(b.nombre)) {
+    const vista = document.createElement('div');
+    vista.className = 'vista';
+    const imagen = document.createElement('img');
+    imagen.src = url;
+    imagen.alt = b.nombre;
+    vista.append(imagen);
+    panel.append(vista);
+  } else {
+    const nota = document.createElement('div');
+    nota.className = 'vacio-panel';
+    nota.textContent = /\.(ttf|otf|woff2?)$/i.test(b.nombre)
+      ? `Fuente: úsala en la plantilla con {{ '${b.nombre}' | fuente('Nombre') }} dentro de <style>.`
+      : 'Archivo binario: se usa desde la plantilla, no se edita aquí.';
+    panel.append(nota);
+  }
+}
+
+function botonIcono(idIcono, titulo, accion) {
+  const boton = document.createElement('button');
+  boton.type = 'button';
+  boton.className = 'boton-icono';
+  boton.title = titulo;
+  boton.append(svg(idIcono));
+  boton.addEventListener('click', accion);
+  return boton;
+}
+
+// ── Propiedades (configuracion.json) ───────────────────────────────────
+
+const FORMATOS = ['A4', 'A5', 'Letter', 'Legal'];
+const LADOS = [['arriba', 'Arriba'], ['derecha', 'Derecha'], ['abajo', 'Abajo'], ['izquierda', 'Izquierda']];
+
+async function dibujarPropiedades() {
+  const panel = $('propiedades');
+  const seleccion = estado.seleccion;
+  if (!seleccion) { panel.innerHTML = '<div class="vacio-panel">Elige una plantilla o un archivo.</div>'; return; }
+  if (document.activeElement && document.activeElement.closest('#propiedades')) return;
+  panel.replaceChildren();
+  if (seleccion.tipo === 'area') {
+    const total = (estado.arbol.find((a) => a.area === seleccion.area) || { plantillas: [] }).plantillas.length;
+    panel.append(campoTexto('área', seleccion.area, null), info(`${total} plantilla(s). Una carpeta por área.`));
+    return;
+  }
+  if (seleccion.tipo === 'archivo') {
+    const plantilla = plantillaDe(seleccion.codigo) || { archivos: [] };
+    const archivo = plantilla.archivos.find((a) => a.nombre === seleccion.nombre);
+    panel.append(campoTexto('nombre', seleccion.nombre, null), campoTexto('plantilla', seleccion.codigo, null));
+    if (archivo) panel.append(campoTexto('tamaño', `${(archivo.tamano / 1024).toFixed(1)} KB`, null));
+    panel.append(info(explicarArchivo(seleccion.nombre, plantilla)));
+    return;
+  }
+  const codigo = seleccion.codigo;
+  let b;
+  try { b = await buffer(codigo, ARCHIVO_CONFIGURACION); } catch (error) { panel.append(info(error.message)); return; }
+  if (estado.seleccion !== seleccion) return;
+  panel.replaceChildren();
+  let configuracion;
+  try { configuracion = JSON.parse(b.actual); } catch {
+    panel.append(campoTexto('nombre', codigo, null), info('configuracion.json no es JSON válido: corrígelo en su pestaña.'));
+    return;
+  }
+  const pdf = configuracion.pdf || (configuracion.pdf = {});
+  const margenes = pdf.margenes || {};
+  const cambiar = (aplicar) => {
+    let actual;
+    try { actual = JSON.parse(b.actual); } catch { return; }
+    if (plantilla.receta === 'pdf') actual.pdf = actual.pdf || {};
+    aplicar(actual);
+    cambiarTexto(b, JSON.stringify(actual, null, 2) + '\n');
+  };
+  const plantilla = plantillaDe(codigo) || { archivos: [] };
+  const archivosJ2 = plantilla.archivos.map((a) => a.nombre).filter((n) => /\.j2$/i.test(n) && n !== plantilla.archivo_principal);
+
+  panel.append(campoTexto('nombre', codigo, null));
+  const general = document.createElement('details');
+  general.className = 'grupo';
+  general.open = plantilla.motor === 'jinja2';
+  const titulo = document.createElement('summary');
+  titulo.textContent = plantilla.motor + ', ' + ({pdf:'chrome-pdf',docx:'docx',xlsx:'html-to-xlsx'}[plantilla.receta]);
+  const opciones = document.createElement('div');
+  general.append(titulo, opciones);
+  panel.append(general);
+  opciones.append(
+    campoTexto('descripción', configuracion.descripcion || '', (v) => cambiar((c) => { c.descripcion = v; }), true),
+    campoTexto('nombre del archivo', configuracion.nombre_archivo || '', (v) => cambiar((c) => { c.nombre_archivo = v; })),
+  );
+  const opcion = (nombre, titulo) => {
+    const boton = document.createElement('button');
+    boton.className = 'opcion';
+    boton.textContent = titulo;
+    boton.onclick = () => abrirArchivo(codigo, nombre);
+    panel.append(boton);
+  };
+  opcion(ARCHIVO_EJEMPLO, 'Datos de muestra · ' + (plantilla.muestra || ARCHIVO_EJEMPLO));
+  if (plantilla.recurso) opcion(plantilla.recurso, 'Word · ' + plantilla.recurso);
+  if (plantilla.motor === 'handlebars') opcion('helpers.js', 'Helpers');
+  opcion(ARCHIVO_CONFIGURACION, 'Configuración');
+  if (plantilla.receta !== 'pdf') return;
+  const grupo = document.createElement('details');
+  grupo.className = 'grupo';
+  grupo.open = plantilla.motor !== 'handlebars';
+  grupo.innerHTML = '<summary>pdf (Chromium)</summary>';
+  const cuerpo = document.createElement('div');
+  cuerpo.append(
+    campoSelect('formato', pdf.formato || 'A4', FORMATOS, (v) => cambiar((c) => { c.pdf.formato = v; })),
+    casilla('horizontal', !!pdf.horizontal, (v) => cambiar((c) => { if (v) c.pdf.horizontal = true; else delete c.pdf.horizontal; })),
+  );
+  const cajaMargenes = document.createElement('div');
+  cajaMargenes.className = 'margenes';
+  for (const [lado, etiqueta] of LADOS) {
+    cajaMargenes.append(campoTexto(`margen ${etiqueta.toLowerCase()}`, margenes[lado] || '', (v) => cambiar((c) => {
+      c.pdf.margenes = c.pdf.margenes || {};
+      if (v) c.pdf.margenes[lado] = v; else delete c.pdf.margenes[lado];
+    }), false, '12.7mm'));
+  }
+  cuerpo.append(cajaMargenes,
+    campoSelect('encabezado', pdf.encabezado || '', ['', ...archivosJ2], (v) => cambiar((c) => { if (v) c.pdf.encabezado = v; else delete c.pdf.encabezado; })),
+    campoSelect('pie de página', pdf.pie || '', ['', ...archivosJ2], (v) => cambiar((c) => { if (v) c.pdf.pie = v; else delete c.pdf.pie; })),
+    casilla('imprimir fondos', pdf.imprimir_fondo !== false, (v) => cambiar((c) => { if (v) delete c.pdf.imprimir_fondo; else c.pdf.imprimir_fondo = false; })),
+    casilla('esperar a window.DOCUMENTO_LISTO (gráficos JS)', !!pdf.esperar_js, (v) => cambiar((c) => { if (v) c.pdf.esperar_js = true; else delete c.pdf.esperar_js; })),
+  );
+  grupo.append(cuerpo);
+  panel.append(grupo, info('Los cambios van a configuracion.json: se ven al ejecutar y se escriben con Guardar.'));
+}
+
+function explicarArchivo(nombre, plantilla) {
+  if (nombre === ARCHIVO_CONFIGURACION) return 'Receta, formato, márgenes y pie. Se edita también desde las propiedades de la plantilla.';
+  if (nombre === ARCHIVO_EJEMPLO) return 'Datos de muestra con los que se ejecuta la plantilla .';
+  if (nombre === plantilla.archivo_principal) return 'Contenido de la plantilla (Jinja2).';
+  if (/\.j2$/i.test(nombre)) return 'Parte de la plantilla: se usa con {% include %} o como encabezado/pie.';
+  if (/\.css$/i.test(nombre)) return 'Estilos: inclúyelos con <style>{% include "' + nombre + '" %}</style>.';
+  if (/\.(png|jpe?g|gif|webp|svg)$/i.test(nombre)) return `Imagen: úsala con <img src="{{ '${nombre}' | imagen }}">.`;
+  return '';
+}
+
+function info(texto) {
+  const elemento = document.createElement('div');
+  elemento.className = 'vacio-panel';
+  elemento.style.fontSize = '12px';
+  elemento.textContent = texto;
+  return elemento;
+}
+
+function campoTexto(etiqueta, valor, alCambiar, multilinea = false, marcador = '') {
+  const campo = document.createElement('div');
+  campo.className = 'campo';
+  const label = document.createElement('label');
+  label.textContent = etiqueta;
+  const entrada = document.createElement(multilinea ? 'textarea' : 'input');
+  if (!multilinea) entrada.type = 'text';
+  entrada.value = valor;
+  entrada.placeholder = marcador;
+  if (alCambiar) entrada.addEventListener('input', () => alCambiar(entrada.value));
+  else entrada.readOnly = true;
+  campo.append(label, entrada);
+  return campo;
+}
+
+function campoSelect(etiqueta, valor, opciones, alCambiar) {
+  const campo = document.createElement('div');
+  campo.className = 'campo';
+  const label = document.createElement('label');
+  label.textContent = etiqueta;
+  const select = document.createElement('select');
+  for (const opcion of opciones) select.append(new Option(opcion || '(ninguno)', opcion));
+  if (valor && !opciones.includes(valor)) select.append(new Option(valor, valor));
+  select.value = valor;
+  select.addEventListener('change', () => { alCambiar(select.value); select.blur(); });
+  campo.append(label, select);
+  return campo;
+}
+
+function casilla(etiqueta, valor, alCambiar) {
+  const label = document.createElement('label');
+  label.className = 'check';
+  const entrada = document.createElement('input');
+  entrada.type = 'checkbox';
+  entrada.checked = valor;
+  entrada.addEventListener('change', () => { alCambiar(entrada.checked); entrada.blur(); });
+  label.append(entrada, document.createTextNode(etiqueta));
+  return label;
+}
+
+// ── Ejecutar ───────────────────────────────────────────────────────────
+
+const codigoActual = () => (estado.seleccion && estado.seleccion.codigo) || (estado.activa && estado.buffers.get(estado.activa).codigo) || null;
+
+async function cargarFuentes(codigo) {
+  const fuente = $('fuente');
+  if (fuente.dataset.codigo === codigo) return;
+  fuente.dataset.codigo = codigo;
+  fuente.replaceChildren(new Option(plantillaDe(codigo)?.muestra || 'ejemplo.json', ''));
+  const elegida = fuentesBD.get(codigo);
+  if (elegida) fuente.append(new Option(elegida.etiqueta, '@bd', false, true));
+  const plantilla = plantillaDe(codigo);
+  if (!plantilla || !plantilla.tiene_reales) return;
+  try {
+    const reales = await pedirJson('/api/reales?codigo=' + encodeURIComponent(codigo));
+    if (fuente.dataset.codigo !== codigo) return;
+    const grupo = document.createElement('optgroup');
+    grupo.label = 'Documentos de la base local';
+    for (const real of reales) grupo.append(new Option(real.etiqueta, real.id));
+    fuente.append(grupo);
+  } catch (error) {
+    avisoBarra(error.message);
+  }
+}
+
+async function ejecutar(salida = 'previa') {
+  const codigo = codigoActual();
+  if (!codigo) return;
+  const turno = ++estado.generando;
+  const cambios = Object.fromEntries(sucios(codigo).map((b) => [b.nombre, b.actual]));
+  const cuerpo = { codigo, cambios, salida: salida === 'html' || salida === 'previa' ? salida : 'documento' };
+  if ($('fuente').value === '@bd') {
+    const elegida = fuentesBD.get(codigo);
+    if (!elegida) return avisar('Elige una conexión para esta plantilla.', 'error');
+    cuerpo.fuente = elegida.fuente;
+  } else if ($('fuente').value) cuerpo.id = $('fuente').value;
+  const editados = Object.keys(cambios).length;
+  avisar(`Ejecutando ${codigo}${editados ? ` con ${editados} archivo(s) sin guardar` : ''}…`, 'trabajando');
+  let respuesta;
+  try {
+    respuesta = await fetch('/api/ejecutar', { method: 'POST', headers: CABECERAS, body: JSON.stringify(cuerpo) });
+  } catch {
+    avisar('No hay conexión con el estudio. ¿Sigue corriendo estudio_documentos?', 'error');
+    return;
+  }
+  if (turno !== estado.generando) return;
+  if (!respuesta.ok) { mostrarError(codigo, await respuesta.json().catch(() => ({ mensaje: `Error ${respuesta.status}` }))); return; }
+  const blob = await respuesta.blob();
+  if (turno !== estado.generando) return;
+  const url = URL.createObjectURL(blob);
+  const nombre = decodeURIComponent(respuesta.headers.get('X-Nombre-Archivo') || `${codigo}.html`);
+  const ms = respuesta.headers.get('X-Milisegundos');
+  const resumen = `${nombre} · ${(blob.size / 1024).toFixed(0)} KB · ${ms} ms · ${new Date().toLocaleTimeString('es-PE')}${editados ? ' · sin guardar' : ''}`;
+  const registro = document.createElement('li');
+  registro.textContent = codigo + ' · ' + $('fuente').selectedOptions[0].text + ' · ' + resumen;
+  $('historial').prepend(registro);
+  if ($('historial').children.length > 50) $('historial').lastChild.remove();
+  if (salida !== 'previa') setTimeout(() => URL.revokeObjectURL(url), 60000);
+  if (salida === 'nueva' || salida === 'html') { window.open(url, '_blank'); avisar('✓ ' + resumen, 'ok'); return; }
+  if (salida === 'descargar') {
+    const a = document.createElement('a'); a.href = url; a.download = nombre; a.click();
+    avisar('✓ Descargado ' + resumen, 'ok');
+    return;
+  }
+  if (estado.previa.url) URL.revokeObjectURL(estado.previa.url);
+  estado.previa = { codigo, url, nombre };
+  $('panel-error').hidden = true;
+  $('vacio-previa').hidden = true;
+  $('visor').hidden = false;
+  $('descarga').hidden = false;
+  const tipo = nombre.split('.').pop().toLowerCase();
+  $('tipo-vista').hidden = !tiposDocumento[tipo];
+  if (tiposDocumento[tipo]) $('tipo-vista').replaceChildren(distintivo(tipo),tiposDocumento[tipo].nombre);
+  $('descarga').href = url;
+  $('descarga').download = nombre;
+  $('reporte').click();
+  if (nombre.toLowerCase().endsWith('.docx')) {
+    $('visor').removeAttribute('srcdoc');
+    $('visor').src = '/visor-word?nombre=' + encodeURIComponent(nombre) + '#' + url;
+  } else if (nombre.toLowerCase().endsWith('.xlsx')) {
+    $('visor').removeAttribute('srcdoc');
+    $('visor').src = '/visor-excel?nombre=' + encodeURIComponent(nombre) + '#' + url;
+  }
+  else {
+    $('visor').removeAttribute('srcdoc');
+    $('visor').src = url + '#navpanes=0&zoom=100';
+  }
+  avisar('✓ ' + resumen, 'ok');
+}
+
+function mostrarError(codigo, error) {
+  $('reporte').click();
+  $('descarga').hidden = true;
+  $('tipo-vista').hidden = true;
+  estado.previa.codigo = codigo;
+  $('visor').hidden = true;
+  $('vacio-previa').hidden = true;
+  $('panel-error').hidden = false;
+  $('error-titulo').textContent = error.mensaje || 'No se pudo generar';
+  const lugar = $('error-lugar');
+  lugar.replaceChildren();
+  if (error.archivo) {
+    const partes = error.archivo.split('/');
+    const nombre = partes.length >= 3 && partes[1] === codigo ? partes.slice(2).join('/') : null;
+    const texto = `${error.archivo}${error.linea ? ' · línea ' + error.linea : ''}`;
+    if (nombre) {
+      const enlace = document.createElement('a');
+      enlace.textContent = texto;
+      enlace.title = 'Abrir en el editor';
+      enlace.addEventListener('click', () => irALinea(codigo, nombre, error.linea));
+      lugar.append(enlace);
+    } else lugar.textContent = texto;
+  }
+  const codigoError = $('error-codigo');
+  codigoError.replaceChildren();
+  codigoError.hidden = !(error.fragmento && error.fragmento.length);
+  for (const [numero, texto, marcada] of error.fragmento || []) {
+    const linea = document.createElement('div');
+    if (marcada) linea.className = 'marcada';
+    const n = document.createElement('span');
+    n.className = 'n';
+    n.textContent = numero;
+    linea.append(n, document.createTextNode(texto));
+    codigoError.append(linea);
+  }
+  avisar('✕ No se pudo generar: corrige y vuelve a ejecutar (F8).', 'error');
+}
+
+async function irALinea(codigo, nombre, linea) {
+  await abrirArchivo(codigo, nombre);
+  if (estado.editor && linea) {
+    estado.editor.revealLineInCenter(linea);
+    estado.editor.setPosition({ lineNumber: linea, column: 1 });
+    estado.editor.focus();
+  }
+}
+
+// ── Guardar ────────────────────────────────────────────────────────────
+
+async function guardar(lista) {
+  const porPlantilla = new Map();
+  for (const b of lista.filter(sucio)) {
+    if (!porPlantilla.has(b.codigo)) porPlantilla.set(b.codigo, []);
+    porPlantilla.get(b.codigo).push(b);
+  }
+  if (!porPlantilla.size) { avisoBarra('No hay cambios que guardar.'); return; }
+  let total = 0;
+  for (const [codigo, buffers] of porPlantilla) {
+    const archivos = Object.fromEntries(buffers.map((b) => [b.nombre, b.actual]));
+    try {
+      await pedirJson('/api/guardar', { method: 'POST', headers: CABECERAS, body: JSON.stringify({ codigo, archivos }) });
+    } catch (error) {
+      avisoBarra(`✕ ${codigo}: ${error.message}`);
+      avisar(`✕ No se guardó ${codigo}: ${error.message}`, 'error');
+      continue;
+    }
+    for (const b of buffers) b.original = b.actual;
+    total += buffers.length;
+  }
+  if (total) avisoBarra(`✓ Guardado${total > 1 ? `s ${total} archivos` : ''} ${new Date().toLocaleTimeString('es-PE')}`);
+  await cargarArbol();
+  dibujarPestanas();
+  actualizarBotones();
+}
+
+const guardarActiva = () => estado.activa && guardar([estado.buffers.get(estado.activa), ...sucios(estado.buffers.get(estado.activa).codigo).filter((b) => ['helpers.js', ARCHIVO_CONFIGURACION].includes(b.nombre))]);
+const guardarTodo = () => guardar([...estado.buffers.values()]);
+
+function actualizarBotones() {
+  const hayPlantilla = !!codigoActual();
+  $('ejecutar').disabled = $('abrir-menu-ejecutar').disabled = !hayPlantilla;
+  document.querySelector('[data-salida="html"]').hidden = plantillaDe(codigoActual())?.receta === 'docx';
+  $('bd-abrir').disabled = $('fuente').disabled = $('ajustes').disabled = $('enlace').disabled = !hayPlantilla;
+  const activa = estado.activa && estado.buffers.get(estado.activa);
+  $('guardar').disabled = !(activa && (sucio(activa) || sucios(activa.codigo).some((b) => ['helpers.js', ARCHIVO_CONFIGURACION].includes(b.nombre))));
+  $('guardar-todo').disabled = !sucios().length;
+  document.title = (sucios().length ? '* ' : '') + 'DJreport · Estudio de documentos';
+}
+
+// ── Crear plantilla, archivo y recurso ─────────────────────────────────
+
+function dialogo(titulo, campos, aceptar) {
+  return new Promise((resolver) => {
+    $('dialogo-titulo').textContent = titulo;
+    const contenido = $('dialogo-contenido');
+    contenido.replaceChildren();
+    const entradas = {};
+    for (const campo of campos) {
+      const caja = document.createElement('div');
+      caja.className = 'campo';
+      const label = document.createElement('label');
+      label.textContent = campo.etiqueta;
+      const entrada = document.createElement(campo.opciones ? 'select' : 'input');
+      if (campo.opciones) {
+        for (const [valor, texto] of campo.opciones) entrada.append(new Option(texto, valor));
+        entrada.style.width = '100%';
+      } else entrada.type = campo.tipo || 'text';
+      entrada.value = campo.valor || '';
+      entrada.placeholder = campo.marcador || '';
+      if (campo.lista) {
+        const lista = document.createElement('datalist');
+        lista.id = 'lista-' + campo.id;
+        for (const opcion of campo.lista) lista.append(new Option(opcion));
+        entrada.setAttribute('list', lista.id);
+        caja.append(lista);
+      }
+      entradas[campo.id] = entrada;
+      caja.prepend(label);
+      caja.append(entrada);
+      if (campo.ayuda) { const ayuda = document.createElement('div'); ayuda.className = 'ayuda'; ayuda.textContent = campo.ayuda; caja.append(ayuda); }
+      contenido.append(caja);
+    }
+    const error = document.createElement('div');
+    error.className = 'error-dialogo';
+    contenido.append(error);
+    $('velo').hidden = false;
+    setTimeout(() => Object.values(entradas)[0].focus(), 0);
+    const cerrar = () => { $('velo').hidden = true; $('dialogo').onsubmit = null; $('dialogo-cancelar').onclick = null; resolver(); };
+    $('dialogo-cancelar').onclick = cerrar;
+    $('velo').onkeydown = (evento) => { if (evento.key === 'Escape') cerrar(); };
+    $('dialogo').onsubmit = async (evento) => {
+      evento.preventDefault();
+      error.textContent = '';
+      try { await aceptar(entradas); cerrar(); } catch (e) { error.textContent = e.message; }
+    };
+  });
+}
+
+function nuevaPlantilla() {
+  const area = estado.seleccion && (estado.seleccion.area || areaDe(estado.seleccion.codigo));
+  const bases = estado.arbol.flatMap(a => a.plantillas).filter(p => p.receta === 'docx').map(p => p.codigo);
+  return dialogo('Nueva plantilla', [
+    { id:'tipo', etiqueta:'Motor y formato', valor:'handlebars', opciones:[
+      ['handlebars','Handlebars · PDF'], ['jinja2','Jinja2 · PDF'], ['xlsx','Handlebars · Excel'],
+      ...(bases.length ? [['docx','Handlebars · Word']] : []),
+    ] },
+    { id:'base', etiqueta:'Solo Word · copiar diseño y datos de', valor:bases[0], opciones:bases.map(c => [c,c]) },
+    { id: 'area', etiqueta: 'área (carpeta)', valor: area || '', marcador: 'FACTURA', lista: estado.arbol.map((a) => a.area), ayuda: 'Mayúsculas y guion bajo. Si no existe, se crea.' },
+    { id: 'codigo', etiqueta: 'código', marcador: 'factura-simple', ayuda: 'Minúsculas y guiones. Es el nombre con el que el sistema la llama.' },
+  ], async (e) => {
+    const creada = await pedirJson('/api/plantillas', { method: 'POST', headers: CABECERAS, body: JSON.stringify({ area: e.area.value, codigo: e.codigo.value, tipo: e.tipo.value, base: e.base.value }) });
+    await cargarArbol();
+    await abrirPlantilla(creada.codigo);
+    avisoBarra(`✓ Plantilla ${creada.area}/${creada.codigo} creada`);
+  });
+}
+
+function nuevoArchivo() {
+  const codigo = codigoActual();
+  if (!codigo) { avisoBarra('Primero elige la plantilla donde va el archivo.'); return; }
+  return dialogo(`Nuevo archivo en ${codigo}`, [
+    { id: 'nombre', etiqueta: 'nombre', marcador: 'pie.html.j2', ayuda: '.j2 (Jinja2), .css, .json, .js, .svg, .txt…' },
+  ], async (e) => {
+    const creado = await pedirJson('/api/archivos', { method: 'POST', headers: CABECERAS, body: JSON.stringify({ codigo, nombre: e.nombre.value }) });
+    await cargarArbol();
+    await abrirArchivo(codigo, creado.nombre);
+  });
+}
+
+function subirRecurso(codigoFijo, nombreFijo) {
+  const codigo = codigoFijo || codigoActual();
+  if (!codigo) { avisoBarra('Primero elige la plantilla donde va el recurso.'); return; }
+  const selector = document.createElement('input');
+  selector.type = 'file';
+  selector.accept = '.png,.jpg,.jpeg,.gif,.webp,.svg,.ttf,.otf,.woff,.woff2,.docx,.xlsx,.pdf';
+  selector.onchange = async () => {
+    const archivo = selector.files[0];
+    if (!archivo) return;
+    const nombre = nombreFijo || archivo.name;
+    try {
+      await pedirJson(`/api/subir?codigo=${encodeURIComponent(codigo)}&nombre=${encodeURIComponent(nombre)}`,
+        { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'X-Estudio-Documentos': '1' }, body: archivo });
+    } catch (error) { avisoBarra('✕ ' + error.message); return; }
+    estado.buffers.delete(clave(codigo, nombre));
+    await cargarArbol();
+    await abrirArchivo(codigo, nombre);
+    avisoBarra(`✓ ${nombre} subido`);
+  };
+  selector.click();
+}
+
+// ── Cambios en disco (otro editor, git) ────────────────────────────────
+
+function vigilar() {
+  const eventos = new EventSource('/api/eventos');
+  let pendiente = null;
+  eventos.addEventListener('cambio', (evento) => {
+    const { archivos } = JSON.parse(evento.data);
+    clearTimeout(pendiente);
+    pendiente = setTimeout(() => alCambiarEnDisco(archivos), 200);
+  });
+}
+
+async function alCambiarEnDisco(rutas) {
+  await cargarArbol();
+  let rejecutar = false;
+  for (const ruta of rutas) {
+    const [, codigo, ...resto] = ruta.split('/');
+    const nombre = resto.join('/');
+    const b = estado.buffers.get(clave(codigo, nombre));
+    if (codigo === estado.previa.codigo) rejecutar = true;
+    if (!b || !b.texto) {
+      if (b && !b.texto && estado.activa === clave(codigo, nombre)) mostrarRecurso(b);
+      continue;
+    }
+    if (sucio(b)) { avisoBarra(`«${nombre}» cambió en disco y aquí tiene cambios sin guardar: al guardar se usa lo de aquí.`); continue; }
+    try {
+      const { contenido } = await pedirJson(`/api/archivo?codigo=${encodeURIComponent(codigo)}&nombre=${encodeURIComponent(nombre)}`);
+      if (contenido === b.original) continue;
+      b.original = contenido;
+      cambiarTexto(b, contenido);
+      if (b.modelo && b.modelo.getValue() !== contenido) b.modelo.setValue(contenido);
+      if (estado.activa === clave(codigo, nombre) && estado.respaldo) $('editor-respaldo').value = contenido;
+    } catch { estado.buffers.delete(clave(codigo, nombre)); }
+  }
+  dibujarPestanas();
+  dibujarPropiedades();
+  if (rejecutar && $('panel-error').hidden === false || rejecutar && !$('visor').hidden) ejecutar();
+}
+
+// ── Divisores ──────────────────────────────────────────────────────────
+
+function divisor(id, aplicar) {
+  const elemento = $(id);
+  elemento.addEventListener('pointerdown', (inicio) => {
+    inicio.preventDefault();
+    elemento.classList.add('arrastrando');
+    elemento.setPointerCapture(inicio.pointerId);
+    document.querySelectorAll('iframe').forEach((f) => (f.style.pointerEvents = 'none'));
+    const mover = (evento) => aplicar(evento);
+    const soltar = () => {
+      elemento.classList.remove('arrastrando');
+      elemento.removeEventListener('pointermove', mover);
+      document.querySelectorAll('iframe').forEach((f) => (f.style.pointerEvents = ''));
+      if (estado.editor) estado.editor.layout();
+    };
+    elemento.addEventListener('pointermove', mover);
+    elemento.addEventListener('pointerup', soltar, { once: true });
+  });
+}
+
+$('enlace').onclick = async () => {
+  const url = location.origin + location.pathname + '#' + encodeURIComponent(codigoActual());
+  try { await navigator.clipboard.writeText(url); avisoBarra('Enlace copiado'); }
+  catch { window.prompt('Copia el enlace', url); }
+};
+$('ajustes').onclick = () => abrirArchivo(codigoActual(), ARCHIVO_CONFIGURACION);
+for (const boton of ['reporte', 'perfil']) {
+  $(boton).onclick = () => {
+    $('detalle-perfil').hidden = boton !== 'perfil';
+    document.querySelector('.vista-previa').hidden = boton !== 'reporte';
+    $('reporte').classList.toggle('actual', boton === 'reporte');
+    $('perfil').classList.toggle('actual', boton === 'perfil');
+  };
+}
+divisor('separador-helpers', e => {
+  const caja = $('panel-helpers').parentElement.getBoundingClientRect();
+  $('panel-helpers').style.height = Math.max(42, Math.min(caja.bottom-e.clientY, caja.height-110)) + 'px';
+});
+divisor('divisor-izquierda', (e) => { $('izquierda').style.width = Math.max(180, Math.min(e.clientX, 600)) + 'px'; });
+divisor('divisor-derecha', (e) => { $('derecha').style.width = Math.max(240, window.innerWidth - e.clientX) + 'px'; });
+divisor('divisor-propiedades', (e) => {
+  const caja = $('izquierda').getBoundingClientRect();
+  $('panel-propiedades').style.height = Math.max(80, Math.min(caja.bottom - e.clientY, caja.height - 120)) + 'px';
+});
+
+// ── Teclado y menús ────────────────────────────────────────────────────
+
+document.addEventListener('keydown', (evento) => {
+  const control = evento.ctrlKey || evento.metaKey;
+  if (evento.key === 'F8' || (control && evento.key === 'Enter')) { evento.preventDefault(); ejecutar(); }
+  else if (control && evento.shiftKey && evento.key.toLowerCase() === 's') { evento.preventDefault(); guardarTodo(); }
+  else if (control && evento.key.toLowerCase() === 's') { evento.preventDefault(); guardarActiva(); }
+}, true);
+
+function menu(idBoton, idMenu) {
+  $(idBoton).addEventListener('click', (evento) => { evento.stopPropagation(); $(idMenu).hidden = !$(idMenu).hidden; });
+  document.addEventListener('click', () => ($(idMenu).hidden = true));
+}
+menu('abrir-menu-ejecutar', 'menu-ejecutar');
+menu('abrir-menu-nuevo', 'menu-nuevo');
+$('menu-ejecutar').addEventListener('click', (e) => { const s = e.target.closest('button'); if (s) ejecutar(s.dataset.salida); });
+$('menu-nuevo').addEventListener('click', (e) => {
+  const opcion = e.target.closest('button');
+  if (!opcion) return;
+  ({ plantilla: nuevaPlantilla, archivo: nuevoArchivo, recurso: () => subirRecurso() })[opcion.dataset.nuevo]();
+});
+$('ejecutar').addEventListener('click', () => ejecutar());
+$('guardar').addEventListener('click', guardarActiva);
+$('guardar-todo').addEventListener('click', guardarTodo);
+$('fuente').addEventListener('change', () => ejecutar());
+$('buscar').addEventListener('input', dibujarArbol);
+$('plegar').addEventListener('click', () => { estado.abiertos.clear(); dibujarArbol(); });
+window.addEventListener('beforeunload', (evento) => { if (sucios().length) { evento.preventDefault(); evento.returnValue = ''; } });
+
+// ── Editor Monaco (el de VS Code), con respaldo en <textarea> ──────────
+
+const MONACO = 'https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs';
+
+function usarRespaldo(motivo) {
+  if (estado.editor || estado.respaldo) return;
+  estado.respaldo = true;
+  console.warn('Editor simple:', motivo);
+  avisoBarra('Sin conexión al editor avanzado: se usa un editor simple.');
+  if (estado.activa) activar(estado.activa);
+}
+
+function cargarMonaco() {
+  const temporizador = setTimeout(() => usarRespaldo('Monaco no cargó a tiempo'), 10000);
+  const script = document.createElement('script');
+  script.src = MONACO + '/loader.js';
+  script.onerror = () => { clearTimeout(temporizador); usarRespaldo('no se pudo bajar loader.js'); };
+  script.onload = () => {
+    window.MonacoEnvironment = {
+      getWorkerUrl: () => 'data:text/javascript;charset=utf-8,' + encodeURIComponent(
+        `self.MonacoEnvironment = { baseUrl: '${MONACO}/../' }; importScripts('${MONACO}/base/worker/workerMain.js');`),
+    };
+    window.require.config({ paths: { vs: MONACO } });
+    window.require(['vs/editor/editor.main'], () => {
+      clearTimeout(temporizador);
+      if (estado.respaldo) return;
+      estado.monaco = window.monaco;
+      estado.editor = monaco.editor.create($('editor'), {
+        automaticLayout: true, minimap: { enabled: false }, fontSize: 12, tabSize: 2, wordWrap: 'off',
+        scrollBeyondLastLine: false, renderWhitespace: 'selection',
+      });
+      estado.editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, guardarActiva);
+      estado.editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.KeyS, guardarTodo);
+      estado.editor.addCommand(monaco.KeyCode.F8, () => ejecutar());
+      estado.editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => ejecutar());
+      if (estado.activa) activar(estado.activa);
+    }, (error) => { clearTimeout(temporizador); usarRespaldo(error); });
+  };
+  document.head.append(script);
+}
+
+$('editor-respaldo').addEventListener('keydown', (evento) => {
+  if (evento.key !== 'Tab') return;
+  evento.preventDefault();
+  const area = evento.target;
+  const inicio = area.selectionStart;
+  area.setRangeText('  ', inicio, area.selectionEnd, 'end');
+  area.dispatchEvent(new Event('input'));
+});
+
+// ── Inicio ─────────────────────────────────────────────────────────────
+
+(async () => {
+  cargarMonaco();
+  await cargarArbol();
+  vigilar();
+  const inicial = decodeURIComponent(location.hash.slice(1));
+  if (inicial && plantillaDe(inicial)) await abrirPlantilla(inicial);
+  else { const primera = (estado.arbol[0]?.plantillas || [])[0]; if (primera) await abrirPlantilla(primera.codigo); }
+  window.addEventListener('hashchange', () => { const c = decodeURIComponent(location.hash.slice(1)); if (plantillaDe(c)) abrirPlantilla(c); });
+})();
+</script>
+<script src="/conexiones.js"></script>
+</body>
+</html>

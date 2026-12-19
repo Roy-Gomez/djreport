@@ -1,0 +1,10 @@
+{
+  "receta": "pdf",
+  "descripcion": "Plantilla de muestra del motor: tabla de ítems, montos en letras, fechas y pie con número de página. Sirve de punto de partida para una plantilla nueva.",
+  "nombre_archivo": "Ejemplo {{ documento.serie }}-{{ documento.numero }}.pdf",
+  "pdf": {
+    "formato": "A4",
+    "margenes": {"arriba": "12mm", "derecha": "12mm", "abajo": "18mm", "izquierda": "12mm"},
+    "pie": "pie.html.j2"
+  }
+}

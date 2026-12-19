@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<title>Vista de Word</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f5f5;color:#252525;font:13px "Segoe UI",sans-serif}
+.barra,.pie{display:flex;align-items:center;padding:0 12px;background:#f7f7f7;gap:8px}
+.barra{height:44px;border-bottom:1px solid #ddd}
+.marca{width:24px;height:24px;flex:none}
+#nombre{flex:1;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+button{cursor:pointer;color:#174b86;border:0;background:transparent;font:inherit;padding:4px 8px}
+button:hover{background:#e3ecfa}
+main{height:calc(100vh - 72px);overflow:auto;scrollbar-gutter:stable both-edges}
+.pie{height:28px;border-top:1px solid #ddd;font-size:12px}
+#pagina{flex:1}
+#mensaje{text-align:center;padding:36px 20px}
+#hojas .docx-wrapper{background:transparent;padding:10px 0;min-width:min-content}
+#hojas section.docx{box-shadow:0 0 0 1px #ccd0d5,0 1px 4px #0002;margin-bottom:14px;position:relative}
+</style>
+<div class="barra"><svg class="marca" viewBox="0 0 32 32" aria-label="Word" role="img"><clipPath id="hoja"><rect x="9" y="3" width="21" height="26" rx="3"/></clipPath><g clip-path="url(#hoja)"><rect x="9" y="3" width="21" height="8" fill="#41a5ee"/><rect x="9" y="11" width="21" height="9" fill="#2b7cd3"/><rect x="9" y="20" width="21" height="5" fill="#185abd"/><rect x="9" y="25" width="21" height="4" fill="#103f91"/></g><rect x="2" y="8" width="17" height="17" rx="2.5" fill="#185abd"/><path d="M5 12.8 7.6 21l2.9-6.3 2.9 6.3 2.6-8.2" fill="none" stroke="#fff" stroke-width="1.9"/></svg><span id="nombre"></span><button id="ajustar">Ajustar al ancho</button></div>
+<main><div id="mensaje" role="status">Preparando las páginas…</div><div id="hojas"></div></main>
+<div class="pie"><span id="pagina"></span><button id="menos" aria-label="Reducir">−</button>
+<button id="zoom" title="Tamaño real">100 %</button><button id="mas" aria-label="Ampliar">+</button></div>
+<script src="/jszip.min.js"></script>
+<script src="/docx-preview.min.js"></script>
+<script src="/word.js"></script>
+</html>
