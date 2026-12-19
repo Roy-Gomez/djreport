@@ -6,10 +6,11 @@ from copy import deepcopy
 from io import BytesIO
 from zipfile import ZIP_DEFLATED, ZipFile
 
-from lxml import etree, html
+from lxml import etree
 from PIL import Image
 
 from ..errores import ErrorDocumento
+from . import html_word
 from .handlebars import compilar
 
 _W = '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
@@ -83,34 +84,10 @@ def _tabla(tabla, valores):
             fila.append(nueva)
 
 
-def _parrafos(original, contenido):
-    cuerpo = html.fragment_fromstring(contenido or '<p></p>', create_parent=True)
-    for bloque in cuerpo:
-        parrafo = etree.Element(_W + 'p')
-        alineacion = re.search(r'text-align:\s*(\w+)', bloque.get('style', ''))
-        if alineacion:
-            valor = alineacion[1] if alineacion[1] != 'justify' else 'both'
-            etree.SubElement(etree.SubElement(parrafo, _W + 'pPr'), _W + 'jc', {_W+'val': valor})
-        for parte in bloque.xpath('.//text() | .//br'):
-            tramo = etree.SubElement(parrafo, _W + 'r')
-            if isinstance(parte, etree._Element):
-                etree.SubElement(tramo, _W + 'br')
-                continue
-            padre = parte.getparent()
-            if parte.is_tail:
-                padre = padre.getparent()
-            etiquetas = {padre.tag, *(p.tag for p in padre.iterancestors())}
-            formato = etree.SubElement(tramo, _W + 'rPr')
-            if etiquetas.intersection({'strong', 'b'}):
-                etree.SubElement(formato, _W + 'b')
-            if etiquetas.intersection({'em', 'i'}):
-                etree.SubElement(formato, _W + 'i')
-            if 'u' in etiquetas:
-                etree.SubElement(formato, _W + 'u', {_W + 'val': 'single'})
-            texto = etree.SubElement(tramo, _W + 't')
-            texto.set('{http://www.w3.org/XML/1998/namespace}space', 'preserve')
-            texto.text = str(parte)
-        original.addprevious(parrafo)
+def _parrafos(original, contenido, numeracion):
+    """Reemplaza el párrafo marcador por el contenido HTML ya convertido (párrafos, listas, tablas…)."""
+    for elemento in html_word.convertir(contenido, numeracion):
+        original.addprevious(elemento)
     original.getparent().remove(original)
 
 
@@ -196,6 +173,7 @@ def generar_word(plantilla, datos, cambios):
     rutas = [r for r, b in partes.items() if r.endswith('.xml') and b'{{' in b]
     fuentes = [_preparar(partes[r]) for r in rutas]
     textos, objetos = compilar(plantilla, fuentes, datos, cambios)
+    numeracion = html_word.Numeracion()
     for ruta, texto in zip(rutas, textos):
         raiz = _xml(texto.encode())
         for nodo in list(raiz.iter()):
@@ -209,13 +187,14 @@ def generar_word(plantilla, datos, cambios):
             if 'columns' in objeto:
                 _tabla(next(nodo.iterancestors(_W + 'tbl')), objeto)
             elif 'content' in objeto:
-                _parrafos(next(nodo.iterancestors(_W + 'p')), objeto['content'])
+                _parrafos(next(nodo.iterancestors(_W + 'p')), objeto['content'], numeracion)
             else:
                 nodo.text = ''
                 _imagen(nodo, objeto, partes, ruta, marca[1])
         if ruta == 'word/document.xml':
             _actualizar_indice(raiz)
         partes[ruta] = etree.tostring(raiz, encoding='UTF-8', xml_declaration=True, standalone=True)
+    numeracion.aplicar(partes)
     salida = BytesIO()
     with ZipFile(salida, 'w', ZIP_DEFLATED) as archivo:
         for ruta, contenido in partes.items():
