@@ -356,7 +356,7 @@ class EstudioTests(ConRaizTemporal):
     def test_pagina_y_arbol(self):
         estado, _, cuerpo = self.pedir('/')
         self.assertEqual(estado, 200)
-        self.assertIn('DJreport · Estudio de documentos', cuerpo.decode('utf-8'))
+        self.assertIn('<title>DJreport</title>', cuerpo.decode('utf-8'))
         estado, cabeceras, icono = self.pedir('/data-join.png')
         self.assertEqual(estado, 200)
         self.assertEqual(cabeceras['Content-Type'], 'image/png')

@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>DJreport · Estudio de documentos</title>
+<title>DJreport</title>
 <link rel="icon" type="image/png" href="/data-join.png">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
@@ -1136,7 +1136,7 @@ function actualizarBotones() {
   const activa = estado.activa && estado.buffers.get(estado.activa);
   $('guardar').disabled = !(activa && (sucio(activa) || sucios(activa.codigo).some((b) => ['helpers.js', ARCHIVO_CONFIGURACION].includes(b.nombre))));
   $('guardar-todo').disabled = !sucios().length;
-  document.title = (sucios().length ? '* ' : '') + 'DJreport · Estudio de documentos';
+  document.title = (sucios().length ? '* ' : '') + 'DJreport';
 }
 
 // ── Crear plantilla, archivo y recurso ─────────────────────────────────
