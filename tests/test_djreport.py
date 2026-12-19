@@ -14,6 +14,7 @@ import urllib.error
 import urllib.request
 from datetime import date, datetime, timezone
 from decimal import Decimal
+from html import escape
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -356,7 +357,12 @@ class EstudioTests(ConRaizTemporal):
     def test_pagina_y_arbol(self):
         estado, _, cuerpo = self.pedir('/')
         self.assertEqual(estado, 200)
-        self.assertIn('<title>DJreport</title>', cuerpo.decode('utf-8'))
+        pagina = cuerpo.decode('utf-8')
+        self.assertIn('<title>DJreport</title>', pagina)
+        # la bienvenida dice qué carpeta de plantillas muestra el estudio, sin nada de ninguna empresa
+        self.assertIn(escape(str(self.servidor.raiz)), pagina)
+        self.assertNotIn('__RAIZ_PLANTILLAS__', pagina)
+        self.assertNotIn('Compusur', pagina)
         estado, cabeceras, icono = self.pedir('/data-join.png')
         self.assertEqual(estado, 200)
         self.assertEqual(cabeceras['Content-Type'], 'image/png')

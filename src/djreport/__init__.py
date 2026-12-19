@@ -22,7 +22,7 @@ from .errores import (
 from .motor import Documento, generar, generar_pdf_desde_html, renderizar_html
 from .registro import configurar
 
-__version__ = '0.1.2'
+__version__ = '0.1.3'
 
 __all__ = [
     'Documento',

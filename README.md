@@ -25,7 +25,7 @@ python -m playwright install chromium     # una vez; es el navegador que imprime
 Sin `git` (por ejemplo en una imagen Docker `python:slim`), con el zip de una versión:
 
 ```powershell
-pip install "https://github.com/Roy-Gomez/djreport/archive/refs/tags/v0.1.2.zip"
+pip install "https://github.com/Roy-Gomez/djreport/archive/refs/tags/v0.1.3.zip"
 ```
 
 Opcional: `pip install "djreport[postgres] @ git+https://github.com/Roy-Gomez/djreport.git"` para

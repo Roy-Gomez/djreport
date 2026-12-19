@@ -53,6 +53,7 @@ import re
 import secrets
 import threading
 import time
+from html import escape
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -225,7 +226,10 @@ class ManejadorEstudio(BaseHTTPRequestHandler):
         self._enviar((CARPETA_ESTATICA / 'data-join.png').read_bytes(), 'image/png')
 
     def _pagina(self):
-        self._enviar((CARPETA_ESTATICA / 'index.html').read_bytes(), 'text/html; charset=utf-8')
+        # La bienvenida dice dónde están las plantillas que este estudio está mostrando (la carpeta con la que arrancó).
+        pagina = (CARPETA_ESTATICA / 'index.html').read_text(encoding='utf-8')
+        pagina = pagina.replace('__RAIZ_PLANTILLAS__', escape(str(self.server.raiz)))
+        self._enviar(pagina.encode('utf-8'), 'text/html; charset=utf-8')
 
     def _arbol(self):
         areas = {}
