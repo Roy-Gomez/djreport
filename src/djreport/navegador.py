@@ -1,8 +1,15 @@
 """Chromium caliente para imprimir PDF (y, en la fase 6, capturas PNG).
 
-Abrir Chromium cuesta ~1–3 s; abrir una pestaña en uno ya abierto, ~50 ms. Por
-eso cada proceso mantiene **un** navegador vivo en un hilo dedicado y cada
-documento usa un contexto nuevo (aislado: sin cookies ni caché del anterior).
+Abrir Chromium cuesta ~1–3 s, así que cada proceso mantiene **un** navegador
+vivo en un hilo dedicado.
+
+Las pestañas también se reutilizan, una por tipo de trabajo (`pestana`): en una
+pestaña nueva imprimir un PDF cuesta 200–500 ms, porque su proceso de dibujo
+arranca sin fuentes ni imágenes en memoria, y en una ya usada 20–40 ms. Entre
+documentos la pestaña se vacía (`about:blank`: ventana y documento nuevos, sin
+variables del anterior), se descarta si algo falla y se renueva cada
+`USOS_POR_PESTANA` usos para acotar la memoria. Sin `pestana`, cada llamada usa
+un contexto nuevo y desechable.
 
 La API síncrona de Playwright no se puede compartir entre hilos ni usar dentro
 de un bucle asyncio; el hilo dedicado resuelve las dos cosas: los hilos de
@@ -11,12 +18,16 @@ mismo proceso salen uno detrás de otro, lo que además acota la memoria (~300 M
 de Chromium por proceso). Si el navegador se cae, se vuelve a abrir en el
 siguiente documento.
 
+Las pestañas retenidas ocupan memoria (≈ 400 MB por proceso frente a ≈ 80 MB
+sin ellas); con `DJREPORT_REUTILIZAR_PESTANAS=0` se vuelve a una por documento.
+
 Usa el Chromium que instala `playwright install chromium` (en la imagen del
 backend: `BACKEND/Dockerfile`, `PLAYWRIGHT_BROWSERS_PATH=/ms-playwright`).
 """
 
 import atexit
 import logging
+import os
 import queue
 import threading
 from concurrent.futures import Future
@@ -39,6 +50,38 @@ ARGUMENTOS_CHROMIUM = [
 
 PLAZO_POR_DEFECTO = 60
 
+USOS_POR_PESTANA = 200
+
+
+class _Pestana:
+    """Contexto y página de Chromium, con la cuenta de usos y si sigue sana."""
+
+    def __init__(self, navegador, preparar=None):
+        self.contexto = navegador.new_context()
+        self.usos = 0
+        self.rota = False
+        try:
+            self.pagina = self.contexto.new_page()
+            self.pagina.on('crash', lambda _: setattr(self, 'rota', True))
+            if preparar:
+                preparar(self.pagina)
+        except Exception:
+            self.cerrar()
+            raise
+
+    def sirve(self):
+        return not self.rota and not self.pagina.is_closed() and self.usos < USOS_POR_PESTANA
+
+    def vaciar(self):
+        try:
+            self.pagina.goto('about:blank')
+        except Exception:  # noqa: BLE001 — una pestaña que no se puede vaciar no se reutiliza
+            logger.debug('No se pudo vaciar la pestaña', exc_info=True)
+            self.rota = True
+
+    def cerrar(self):
+        _cerrar(self.contexto)
+
 
 class _Navegador:
     def __init__(self):
@@ -46,11 +89,17 @@ class _Navegador:
         self._hilo = None
         self._candado = threading.Lock()
 
-    def ejecutar(self, funcion, plazo=PLAZO_POR_DEFECTO):
-        """Corre `funcion(pagina)` en el hilo del navegador y devuelve su resultado."""
+    def ejecutar(self, funcion, plazo=PLAZO_POR_DEFECTO, pestana=None, preparar=None, vaciar=True):
+        """Corre `funcion(pagina)` en el hilo del navegador y devuelve su resultado.
+
+        `pestana` nombra la página que se reutiliza; `preparar(pagina)` corre una
+        sola vez al crearla y `vaciar=False` la conserva entre usos tal como está.
+        """
+        if os.environ.get('DJREPORT_REUTILIZAR_PESTANAS') == '0':
+            pestana = None
         self._arrancar()
         futuro = Future()
-        self._cola.put((funcion, futuro))
+        self._cola.put((funcion, futuro, pestana, preparar, vaciar))
         try:
             return futuro.result(timeout=plazo)
         except TiempoAgotado as exc:
@@ -74,34 +123,49 @@ class _Navegador:
     def _bucle(self):
         playwright = None
         navegador = None
+        pestanas = {}
         try:
             while True:
                 tarea = self._cola.get()
                 if tarea is None:
                     break
-                funcion, futuro = tarea
+                funcion, futuro, nombre, preparar, vaciar = tarea
                 if not futuro.set_running_or_notify_cancel():
                     continue
+                pestana = None
                 try:
                     if playwright is None:
                         from playwright.sync_api import sync_playwright
 
                         playwright = sync_playwright().start()
                     if navegador is None or not navegador.is_connected():
+                        pestanas.clear()
                         navegador = playwright.chromium.launch(args=ARGUMENTOS_CHROMIUM)
-                    contexto = navegador.new_context()
-                    try:
-                        resultado = funcion(contexto.new_page())
-                    finally:
-                        _cerrar(contexto)
+                    pestana = pestanas.pop(nombre, None)
+                    if pestana is not None and not pestana.sirve():
+                        pestana.cerrar()
+                        pestana = None
+                    if pestana is None:
+                        pestana = _Pestana(navegador, preparar)
+                    pestana.usos += 1
+                    resultado = funcion(pestana.pagina)
                 except ErrorNavegador as exc:
+                    _descartar(pestana)
                     futuro.set_exception(exc)
                 except Exception as exc:  # noqa: BLE001 — se entrega al que esperaba el documento
+                    _descartar(pestana)
                     if navegador is not None and not navegador.is_connected():
                         navegador = None
                     futuro.set_exception(ErrorNavegador(_mensaje(exc)))
                 else:
                     futuro.set_result(resultado)
+                    # Después de entregar el documento: así vaciar no lo demora.
+                    if nombre is None:
+                        pestana.cerrar()
+                        continue
+                    if vaciar:
+                        pestana.vaciar()
+                    pestanas[nombre] = pestana
         finally:
             _cerrar(navegador)
             if playwright is not None:
@@ -109,6 +173,11 @@ class _Navegador:
                     playwright.stop()
                 except Exception:  # noqa: BLE001
                     logger.debug('No se pudo detener Playwright', exc_info=True)
+
+
+def _descartar(pestana):
+    if pestana is not None:
+        pestana.cerrar()
 
 
 def _cerrar(objeto):
@@ -131,8 +200,8 @@ _navegador = _Navegador()
 atexit.register(_navegador.detener)
 
 
-def ejecutar(funcion, plazo=PLAZO_POR_DEFECTO):
-    return _navegador.ejecutar(funcion, plazo)
+def ejecutar(funcion, plazo=PLAZO_POR_DEFECTO, pestana=None, preparar=None, vaciar=True):
+    return _navegador.ejecutar(funcion, plazo, pestana, preparar, vaciar)
 
 
 _disponible = None

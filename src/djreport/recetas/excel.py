@@ -37,7 +37,7 @@ def generar_excel(plantilla, datos, cambios):
         pagina.set_content(contenido)
         return pagina.evaluate(_TABLA)
 
-    tabla = navegador.ejecutar(extraer)
+    tabla = navegador.ejecutar(extraer, pestana='excel')
     libro = Workbook()
     hoja = libro.active
     for indice, ancho in enumerate(tabla['anchos'], 1):

@@ -10,6 +10,8 @@ import re
 import tempfile
 import threading
 import unittest
+import os
+from unittest import mock
 import urllib.error
 import urllib.request
 from datetime import date, datetime, timezone
@@ -322,6 +324,54 @@ class PdfTests(ConChromium):
         html = '<p id="p"></p><script>setTimeout(() => { p.textContent = "dibujado"; window.DOCUMENTO_LISTO = true; }, 100)</script>'
         documento = generar_pdf_desde_html(html, esperar_js=True, plazo_segundos=10)
         self.assertIn('dibujado', PdfReader(io.BytesIO(documento.contenido)).pages[0].extract_text())
+
+
+class PestanasReutilizadasTests(ConChromium, ConRaizTemporal):
+    """Las pestañas se reutilizan entre documentos: nada de uno puede llegar al siguiente."""
+
+    def texto(self, html, **opciones):
+        documento = generar_pdf_desde_html(html, **opciones)
+        return PdfReader(io.BytesIO(documento.contenido)).pages[0].extract_text()
+
+    def test_un_pdf_no_hereda_variables_ni_opciones_del_anterior(self):
+        self.texto('<script>window.secreto = "cliente A"; window.DOCUMENTO_LISTO = true;'
+                   ' window.JSREPORT_CHROME_PDF_OPTIONS = {format: "A5"};</script><p>A</p>')
+        siguiente = generar_pdf_desde_html(
+            '<p id="p"></p><script>p.textContent = "visto: " + (window.secreto || "nada")</script>')
+        pagina = PdfReader(io.BytesIO(siguiente.contenido)).pages[0]
+        self.assertIn('visto: nada', pagina.extract_text())
+        self.assertAlmostEqual(float(pagina.mediabox.width), 595, delta=2)  # A4, no el A5 anterior
+        with self.assertRaisesMessage(ErrorNavegador, 'DOCUMENTO_LISTO'):
+            generar_pdf_desde_html('<p>x</p>', esperar_js=True, plazo_segundos=2)
+
+    def test_reutiliza_la_pestana_y_la_cambia_tras_un_error(self):
+        pestana = lambda: navegador.ejecutar(lambda pagina: pagina, pestana='prueba')
+        primera = pestana()
+        self.assertIs(pestana(), primera)
+
+        def fallar(pagina):
+            raise RuntimeError('boom')
+
+        with self.assertRaisesMessage(ErrorNavegador, 'boom'):
+            navegador.ejecutar(fallar, pestana='prueba')
+        self.assertIsNot(pestana(), primera)
+        self.assertTrue(primera.is_closed())
+
+    def test_se_puede_apagar_la_reutilizacion(self):
+        with mock.patch.dict(os.environ, {'DJREPORT_REUTILIZAR_PESTANAS': '0'}):
+            primera = navegador.ejecutar(lambda pagina: pagina, pestana='apagada')
+            self.assertIsNot(navegador.ejecutar(lambda pagina: pagina, pestana='apagada'), primera)
+
+    def test_los_helpers_de_una_plantilla_no_llegan_a_la_siguiente(self):
+        configuracion = {'receta': 'pdf', 'motor': 'handlebars'}
+        crear_plantilla(self.raiz, 'ensucia', plantilla=None, configuracion=configuracion, extras={
+            'content.handlebars': '<p>{{marca}}</p>',
+            'helpers.js': 'function marca() { Object.prototype.sucio = "si"; return "A"; }'})
+        crear_plantilla(self.raiz, 'mira', plantilla=None, configuracion=configuracion, extras={
+            'content.handlebars': '<p>{{marca}}-{{sucio}}</p>',
+            'helpers.js': 'function sucio() { return ({}).sucio || "limpio"; }'})
+        renderizar_html('ensucia', {}, raiz=self.raiz)
+        self.assertEqual(renderizar_html('mira', {}, raiz=self.raiz), '<p>-limpio</p>')
 
 
 # ── Estudio ─────────────────────────────────────────────────────────────

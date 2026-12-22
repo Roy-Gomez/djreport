@@ -1,6 +1,6 @@
 {
   "name": "djreport-lanzador",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "private": true,
   "description": "Lanzador de DJreport: `npm start` levanta el estudio (python -m djreport start). No tiene dependencias de Node. Antes: `npm run instalar`.",
   "scripts": {

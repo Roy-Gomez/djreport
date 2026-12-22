@@ -29,12 +29,19 @@ onmessage = ({data: {fuentes, datos, helpers}}) => {
     }
 };
 """
-_EJECUTAR = """({programa, ...entrada}) => new Promise((resolve, reject) => {
+# Cada compilación usa un worker propio y lo desecha (los helpers de una
+# plantilla no llegan a la siguiente). Para no esperar a que cargue la biblioteca,
+# queda uno de repuesto ya creado en la pestaña, que se conserva entre documentos.
+_INSTALAR = """programa => {
     const url = URL.createObjectURL(new Blob([programa], {type: 'text/javascript'}));
-    const worker = new Worker(url);
+    window.crearCompilador = () => new Worker(url);
+    window.repuesto = window.crearCompilador();
+}"""
+_EJECUTAR = """entrada => new Promise(resolve => {
+    const worker = window.repuesto;
+    window.repuesto = window.crearCompilador();
     const finalizar = resultado => {
         worker.terminate();
-        URL.revokeObjectURL(url);
         clearTimeout(reloj);
         resolve(resultado);
     };
@@ -55,16 +62,19 @@ def _serializable(valor):
     return valor
 
 
+def _preparar(pagina):
+    pagina.context.route('**/*', lambda ruta: ruta.abort())
+    pagina.evaluate(_INSTALAR, _BIBLIOTECA + '\n' + _COMPILAR)
+
+
 def compilar(plantilla, fuentes, datos, cambios):
     def ejecutar(pagina):
-        pagina.context.route('**/*', lambda ruta: ruta.abort())
         return pagina.evaluate(_EJECUTAR, {
-            'programa': _BIBLIOTECA + '\n' + _COMPILAR,
             'datos': _serializable(datos), 'fuentes': fuentes, 'helpers': leer(plantilla, 'helpers.js', cambios),
         })
 
     try:
-        resultado = navegador.ejecutar(ejecutar)
+        resultado = navegador.ejecutar(ejecutar, pestana='handlebars', preparar=_preparar, vaciar=False)
     except ErrorNavegador as exc:
         raise ErrorPlantilla(str(exc), codigo=plantilla.codigo) from exc
     if 'error' in resultado:

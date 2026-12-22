@@ -134,4 +134,4 @@ def html_a_pdf(html, opciones=None):
         pagina.evaluate('document.fonts.ready.then(() => true)')
         return pagina.pdf(**argumentos)
 
-    return navegador.ejecutar(imprimir, plazo=opciones.plazo_segundos + 30)
+    return navegador.ejecutar(imprimir, plazo=opciones.plazo_segundos + 30, pestana='pdf')
