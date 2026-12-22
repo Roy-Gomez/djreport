@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <title>DJreport</title>
 <link rel="icon" type="image/png" href="/data-join.png">
+<link rel="stylesheet" href="/disenador.css">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
   :root {
@@ -170,30 +171,70 @@
   .grupo > div { background:#f6f6f6 }
   .arbol, .propiedades { background:#f6f6f6 }
   .titulo-panel { background:#2196e3 }
-  #bd-dialogo { width:min(680px,95vw); max-height:92vh; color:#232c37; border:none; border-radius:6px; padding:0; box-shadow:0 12px 48px #0004 }
-  #bd-dialogo[open] {display:flex;flex-direction:column}
-  #bd-dialogo::backdrop { background:#13223765 }
+  #bd-dialogo, #cx-dialogo { width:min(1040px,96vw); max-height:94vh; color:#232c37; border:none; border-radius:6px; padding:0; box-shadow:0 12px 48px #0004 }
+  #cx-dialogo { width:min(820px,96vw) }
+  #bd-dialogo[open], #cx-dialogo[open] {display:flex;flex-direction:column}
+  #bd-dialogo::backdrop, #cx-dialogo::backdrop { background:#13223765 }
   .bd-titulo,.bd-pie,.bd-fila { display:flex; align-items:center; gap:10px }
   .bd-titulo,.bd-pie { padding:12px 18px; background:#f5f7f9 }
   .bd-titulo h2 { margin:0; font-size:17px; flex:1 }
-  #bd-cuerpo { padding:15px 20px 4px; overflow:auto }
+  #bd-cuerpo, .cx-cuerpo { padding:15px 20px 4px; overflow:auto }
   #bd-plantilla { font-weight:600; color:#0567ad; margin-bottom:10px }
-  #bd-dialogo button { border:1px solid #c6ced6; background:white; padding:7px 12px; border-radius:3px; cursor:pointer }
-  #bd-dialogo button:hover { border-color:var(--azul); color:var(--azul) }
-  #bd-dialogo button:disabled { opacity:.5;cursor:wait }
-  #bd-dialogo button.principal { background:var(--azul); color:white; border-color:var(--azul) }
+  #bd-dialogo button, #cx-dialogo button { border:1px solid #c6ced6; background:white; padding:7px 12px; border-radius:3px; cursor:pointer }
+  #bd-dialogo button:hover, #cx-dialogo button:hover { border-color:var(--azul); color:var(--azul) }
+  #bd-dialogo button:disabled, #cx-dialogo button:disabled { opacity:.5;cursor:wait }
+  #bd-dialogo button.principal, #cx-dialogo button.principal { background:var(--azul); color:white; border-color:var(--azul) }
   #bd-quitar { margin-right:auto }
-  #bd-dialogo label { display:block; flex:1; min-width:0; font-size:12px; margin-bottom:11px }
-  #bd-dialogo input:not([type=checkbox]), #bd-dialogo select { width:100%;padding:6px; border:1px solid #bdc7d0; border-radius:3px; font:13px "Segoe UI",sans-serif; display:block; margin-top:4px; height:33px }
+  #bd-dialogo label, #cx-dialogo label { display:block; flex:1; min-width:0; font-size:12px; margin-bottom:11px }
+  #bd-dialogo input:not([type=checkbox]), #bd-dialogo select, #cx-dialogo input:not([type=checkbox]), #cx-dialogo select { width:100%;padding:6px; border:1px solid #bdc7d0; border-radius:3px; font:13px "Segoe UI",sans-serif; display:block; margin-top:4px; height:33px }
   .bd-fila {align-items:end}
   .bd-fila button {margin-bottom:11px}
   #bd-campos { max-height:180px; overflow:auto; padding:4px 10px; background:#f5f7f9 }
   #bd-campos label {display:grid; grid-template-columns:22px 1fr 1fr; align-items:center; gap:4px; margin:0; overflow-wrap:anywhere}
-  #bd-estado {color:#126d45; margin:10px 0}
-  #bd-estado.error {color:#ac2424}
+  #bd-estado, #cx-estado {color:#126d45; margin:10px 0; min-height:18px}
+  #bd-estado.error, #cx-estado.error {color:#ac2424}
   #bd-previa { max-height:200px; overflow:auto; background:#f3f6f9; padding:10px; font:12px Consolas,monospace; white-space:pre-wrap; overflow-wrap:anywhere }
   #bd-dialogo small,#bd-dialogo details p {color:#586572;font-size:12px}
   #bd-dialogo summary {cursor:pointer;padding:5px 0}
+  .bd-modos { display:flex; gap:0; margin:6px 0 12px; border-bottom:2px solid var(--azul) }
+  #bd-dialogo .bd-modos button { border:0; border-radius:3px 3px 0 0; background:#eef1f4; margin-right:2px; padding:7px 16px }
+  #bd-dialogo .bd-modos button.on { background:var(--azul); color:#fff }
+  .sql-diseno { display:grid; grid-template-columns:220px 1fr; gap:12px; min-height:330px }
+  .sql-esquema-caja { border:1px solid #c6ced6; border-radius:3px; display:flex; flex-direction:column; min-height:0; background:#f8f9fa }
+  .sql-esquema-caja input { margin:0 !important; border:0 !important; border-bottom:1px solid #c6ced6 !important; border-radius:0 !important; height:30px !important }
+  #bd-esquema { overflow:auto; flex:1; max-height:420px; font-size:12px }
+  #bd-esquema details summary { padding:3px 8px; cursor:pointer; font-weight:600 }
+  #bd-esquema details summary:hover, #bd-esquema .col:hover { background:#e3f0fc }
+  #bd-esquema .col { padding:1px 8px 1px 24px; cursor:pointer; color:#40505f }
+  .bd-sub { color:#586572; font-size:12px; padding:6px 8px }
+  .sql-editor { min-width:0 }
+  #bd-consultas { display:flex; gap:2px; margin-bottom:4px }
+  #bd-dialogo #bd-consultas button { padding:3px 10px; font-size:12px; background:#eef1f4; border-color:#d9dee3 }
+  #bd-dialogo #bd-consultas button.on { background:#fff; border-color:var(--azul); color:var(--azul); font-weight:600 }
+  #bd-sql { width:100%; min-height:150px; resize:vertical; font:12.5px/1.45 Consolas,monospace; padding:8px; border:1px solid #bdc7d0; border-radius:3px; tab-size:2; white-space:pre; background:#fcfdfe }
+  #bd-parametros { background:#f5f7f9; padding:6px 10px; margin:8px 0; border-radius:3px }
+  .bd-param { display:grid; grid-template-columns:110px 100px 1fr; gap:8px; align-items:center; margin:4px 0 }
+  .bd-param code { color:#0567ad; font-weight:600 }
+  #bd-dialogo .bd-param select, #bd-dialogo .bd-param input { margin:0; height:28px; padding:3px 6px }
+  #bd-rejilla { max-height:210px; overflow:auto; border:1px solid #d9dee3; border-radius:3px; margin-top:6px }
+  #bd-rejilla:empty { display:none }
+  #bd-rejilla table { border-collapse:collapse; font:12px Consolas,monospace; width:100% }
+  #bd-rejilla th { position:sticky; top:0; background:#e8eef4; text-align:left; padding:3px 8px; border-bottom:1px solid #c6ced6; white-space:nowrap }
+  #bd-rejilla td { padding:2px 8px; border-bottom:1px solid #eef1f4; white-space:nowrap; max-width:320px; overflow:hidden; text-overflow:ellipsis }
+  #bd-rejilla td.nulo { color:#aab3bb; font-style:italic }
+  .bd-recordar { margin:0 auto 0 0 !important; display:flex !important; align-items:center; gap:6px; flex:none !important }
+  .bd-pie #bd-quitar { margin-right:0 }
+  .cx-cuerpo { display:grid; grid-template-columns:230px 1fr; gap:18px; padding-bottom:12px }
+  #cx-lista { border:1px solid #c6ced6; border-radius:3px; min-height:230px; max-height:420px; overflow:auto; background:#f8f9fa }
+  #cx-dialogo #cx-lista button { display:block; width:100%; text-align:left; border:0; border-bottom:1px solid #e3e7ea; border-radius:0; padding:8px 10px }
+  #cx-dialogo #cx-lista button.on { background:var(--azul); color:#fff }
+  #cx-lista small { display:block; opacity:.75; margin-top:2px }
+  .cx-fila { display:flex; gap:10px }
+  #cx-instalar { background:#fff4e0; border:1px solid #f1d49a; color:#7a5200; padding:6px 8px; border-radius:3px; font-size:12px; margin:0 0 10px }
+  .cx-acciones { display:flex; gap:8px; align-items:center; padding:8px 0 4px; border-top:1px solid #e3e7ea }
+  #cx-eliminar { margin-left:auto; color:#ac2424 }
+  .cx-ayuda { color:#586572; font-size:11.5px; margin:-6px 0 10px; line-height:1.4 }
+  @media(max-width:700px){ .sql-diseno, .cx-cuerpo { grid-template-columns:1fr } }
   @media(max-width:540px){.bd-fila,.bd-pie{flex-wrap:wrap}.bd-fila label{flex-basis:40%!important}}
 </style>
 </head>
@@ -270,6 +311,7 @@
         <button class="herramienta" id="abrir-menu-nuevo" title="Nuevo"><svg><use href="#i-mas"/></svg></button>
         <div class="menu" id="menu-nuevo" hidden>
           <button data-nuevo="plantilla">Plantilla…</button>
+          <button data-nuevo="jrxml" title="Trae el diseño, la consulta SQL y los parámetros de un reporte de Jaspersoft Studio">Importar reporte de Jasper (.jrxml)…</button>
           <button data-nuevo="archivo">Archivo de texto en la plantilla…</button>
           <button data-nuevo="recurso">Subir recurso (logo, fuente)…</button>
         </div>
@@ -293,6 +335,7 @@
       <div id="editor"></div>
       <textarea id="editor-respaldo" spellcheck="false" hidden></textarea>
       <div class="recurso" id="recurso" hidden></div>
+      <div id="disenador" hidden></div>
       <div class="bienvenida" id="bienvenida">
         <div>
           <img src="/data-join.png" alt="DATA JOIN" width="52" height="52"><h2>DJreport</h2>
@@ -330,13 +373,14 @@
 </div>
 
 <dialog id="bd-dialogo" aria-labelledby="bd-titulo">
-  <div class="bd-titulo"><h2 id="bd-titulo">Base de datos</h2><button id="bd-cerrar" aria-label="Cerrar">×</button></div>
+  <div class="bd-titulo"><h2 id="bd-titulo">Fuente de datos</h2><button id="bd-cerrar" aria-label="Cerrar" type="button">×</button></div>
   <div id="bd-cuerpo">
     <div id="bd-plantilla"></div>
-    <label>Conexión<select id="bd-conexion"></select></label>
+    <div class="bd-fila"><label>Conexión<select id="bd-conexion"></select></label>
+      <button id="bd-administrar" type="button" title="Crear, editar y probar conexiones">Administrar conexiones…</button></div>
     <section id="bd-empresa" hidden>
       <div class="bd-fila"><label>Buscar por nombre, código o número<input id="bd-buscar" type="search" placeholder="Últimos 50 registros"></label>
-        <button id="bd-listar">Buscar</button></div>
+        <button id="bd-listar" type="button">Buscar</button></div>
       <label id="bd-etiqueta">Registro<select id="bd-registro"></select></label>
       <div class="bd-fila" id="bd-proforma" hidden>
         <label>Cliente<input id="bd-cliente" maxlength="250"></label>
@@ -349,37 +393,77 @@
       </div>
     </section>
     <section id="bd-externa" hidden>
-      <div id="bd-credenciales">
-        <div class="bd-fila">
-          <label>Servidor<input value="127.0.0.1" readonly></label>
-          <label>Puerto<input id="bd-puerto" type="number" value="5432"></label>
-          <label>Base<input id="bd-base" autocomplete="off"></label>
-          <label>Esquema<input id="bd-esquema" value="public"></label>
+      <div class="bd-fila" id="bd-clave-fila" hidden>
+        <label>Contraseña de «<span id="bd-clave-nombre"></span>»<input id="bd-clave" type="password" autocomplete="new-password"></label>
+        <button id="bd-conectar" type="button">Conectar</button>
+      </div>
+      <div id="bd-conectado" hidden>
+        <div class="bd-modos"><button id="bd-modo-tabla" class="on" type="button">Tabla o vista</button><button id="bd-modo-sql" type="button">Consulta SQL</button></div>
+        <div id="bd-panel-tabla">
+          <label>Tabla o vista<select id="bd-tabla"></select></label>
+          <div id="bd-opciones" hidden>
+            <div class="bd-fila">
+              <label>Filtrar por<select id="bd-filtro"></select></label>
+              <label>Igual a<input id="bd-valor"></label>
+              <label>Ordenar por<select id="bd-orden"></select></label>
+            </div>
+            <label>Lista de destino<input id="bd-lista" placeholder="Ej. items o filas. Deja vacío para un solo registro."></label>
+            <details open><summary>Columnas y campos de la plantilla</summary>
+              <p>Marca los campos que quieras usar. Puedes cambiar el destino, por ejemplo a cliente.nombre.</p>
+              <div id="bd-campos"></div>
+            </details>
+          </div>
         </div>
-        <div class="bd-fila">
-          <label>Usuario de lectura<input id="bd-usuario" autocomplete="off"></label>
-          <label>Contraseña<input id="bd-clave" type="password" autocomplete="off"></label>
+        <div id="bd-panel-sql" hidden>
+          <div class="sql-diseno">
+            <div class="sql-esquema-caja"><input id="bd-buscar-esquema" type="search" placeholder="Buscar tabla o columna…" autocomplete="off"><div id="bd-esquema"></div></div>
+            <div class="sql-editor">
+              <div id="bd-consultas"></div>
+              <textarea id="bd-sql" spellcheck="false" placeholder="SELECT c.nombre, f.total&#10;FROM facturas f JOIN clientes c ON c.id = f.cliente_id&#10;WHERE f.id = :id"></textarea>
+              <div class="bd-fila"><label>Destino de las filas<input id="bd-destino" placeholder="items  (vacío: una sola fila en la raíz de los datos)"></label>
+                <button id="bd-ejecutar-sql" type="button" title="Ctrl+Enter">▶ Ejecutar consulta</button></div>
+              <div id="bd-parametros" hidden></div>
+              <div id="bd-rejilla"></div>
+              <small>Solo SELECT/WITH, de solo lectura. Usa :nombre para parámetros. Varias consultas se combinan en un mismo juego de datos (por ejemplo, cabecera + items).</small>
+            </div>
+          </div>
         </div>
       </div>
-      <div class="bd-fila"><button id="bd-conectar">Conectar</button><label>Tabla o vista<select id="bd-tabla"></select></label></div>
-      <div id="bd-opciones" hidden>
-        <div class="bd-fila">
-          <label>Filtrar por<select id="bd-filtro"></select></label>
-          <label>Igual a<input id="bd-valor"></label>
-          <label>Ordenar por<select id="bd-orden"></select></label>
-        </div>
-        <label>Lista de destino<input id="bd-lista" placeholder="Ej. items o filas. Deja vacío para un solo registro."></label>
-        <details open><summary>Columnas y campos de la plantilla</summary>
-          <p>Marca los campos que quieras usar. Puedes cambiar el destino, por ejemplo a cliente.nombre.</p>
-          <div id="bd-campos"></div>
-        </details>
-      </div>
-      <small>Solo lectura · Hasta 200 filas. Para otras conexiones usa el archivo local de perfiles de DJreport.</small>
     </section>
     <p id="bd-estado" role="status"></p>
     <pre id="bd-previa" hidden></pre>
   </div>
-  <div class="bd-pie"><button id="bd-quitar">Volver a la muestra</button><button id="bd-probar">Ver datos</button><button class="principal" id="bd-aplicar">Usar y ejecutar</button></div>
+  <div class="bd-pie">
+    <label class="bd-recordar" title="Guarda fuente.json en la plantilla (sin contraseñas) para que se abra con esta fuente"><input type="checkbox" id="bd-recordar">Recordar en la plantilla</label>
+    <button id="bd-quitar" type="button">Volver a la muestra</button><button id="bd-probar" type="button">Ver datos</button><button class="principal" id="bd-aplicar" type="button">Usar y ejecutar</button>
+  </div>
+</dialog>
+<dialog id="cx-dialogo" aria-labelledby="cx-titulo">
+  <div class="bd-titulo"><h2 id="cx-titulo">Conexiones a bases de datos</h2><button id="cx-cerrar" aria-label="Cerrar" type="button">×</button></div>
+  <div class="cx-cuerpo">
+    <div>
+      <div id="cx-lista"></div>
+      <button id="cx-nuevo" type="button" style="margin-top:8px;width:100%">＋ Nueva conexión</button>
+      <button id="cx-jasper" type="button" style="margin-top:6px;width:100%" title="Copia las conexiones de Jaspersoft Studio (sin contraseñas)">Traer de Jasper</button>
+    </div>
+    <form id="cx-form" autocomplete="off">
+      <div class="cx-fila"><label>Nombre<input id="cx-nombre" maxlength="40" placeholder="Producción (solo lectura)" required></label>
+        <label>Tipo<select id="cx-motor"></select></label></div>
+      <div id="cx-instalar" hidden></div>
+      <div id="cx-red">
+        <div class="cx-fila"><label style="flex:3">Servidor<input id="cx-host" value="127.0.0.1"></label><label>Puerto<input id="cx-puerto" type="number" min="1" max="65535"></label></div>
+        <div class="cx-fila"><label>Base de datos<input id="cx-base"></label><label id="cx-fila-esquema">Esquema<input id="cx-esquema" value="public"></label></div>
+        <div class="cx-fila"><label>Usuario (de solo lectura)<input id="cx-usuario" autocomplete="off"></label>
+          <label>Contraseña<input id="cx-clave" type="password" autocomplete="new-password"></label></div>
+        <div class="cx-fila"><label>SSL<select id="cx-ssl"><option value="">Automático (local: preferir · remoto: exigir)</option><option value="disable">Desactivado</option><option value="prefer">Preferir</option><option value="require">Exigir</option><option value="verify-full">Exigir y verificar el servidor</option></select></label></div>
+        <label style="display:flex;align-items:center;gap:6px;flex:none"><input type="checkbox" id="cx-guardar-clave">Guardar la contraseña en este equipo</label>
+        <div class="cx-ayuda">Se guarda en texto plano en ~/.djreport/conexiones.json (o en DJREPORT_CONEXIONES). Si no la guardas, se pide al conectar y dura 30 minutos en memoria.</div>
+      </div>
+      <div id="cx-archivo" hidden><label>Archivo SQLite<input id="cx-ruta" placeholder="C:\datos\mi-base.sqlite"></label></div>
+      <p id="cx-estado" role="status"></p>
+      <div class="cx-acciones"><button id="cx-probar" type="button">Probar conexión</button><button class="principal" id="cx-guardar" type="submit">Guardar</button><button id="cx-eliminar" type="button" hidden>Eliminar</button></div>
+    </form>
+  </div>
 </dialog>
 <div class="velo" id="velo" hidden>
   <form class="dialogo" id="dialogo">
@@ -456,7 +540,18 @@ for (const [tipo, datos] of Object.entries(tiposDocumento)) {
   $('formatos').append(boton);
 }
 
+const ARCHIVO_DISENO = 'diseno.json';
+const archivoPrincipal = (p) => (p.diseno ? ARCHIVO_DISENO : p.recurso || p.archivo_principal);
+const esGeneradoPorDiseno = (codigo, nombre) => {
+  const p = plantillaDe(codigo);
+  return !!(p && p.diseno && [p.archivo_principal, 'pie.html.j2'].includes(nombre));
+};
+
 function icono(nombre, plantilla) {
+  if (plantilla?.diseno) {
+    if (nombre === ARCHIVO_DISENO) return plantilla.receta;
+    if (nombre === plantilla.archivo_principal) return 'i-codigo';
+  }
   if (nombre === plantilla?.recurso || nombre === plantilla?.archivo_principal) return plantilla.receta;
   if (/\.(docx|xlsx|pdf)$/i.test(nombre)) return nombre.split('.').pop().toLowerCase();
   if (nombre === ARCHIVO_CONFIGURACION) return 'i-ajustes';
@@ -501,6 +596,7 @@ async function cargarArbol() {
     return;
   }
   dibujarArbol();
+  window.disenador?.refrescarPaleta();
 }
 
 function dibujarArbol() {
@@ -600,7 +696,7 @@ async function abrirPlantilla(codigo) {
   estado.abiertos.add('area:' + areaDe(codigo));
   if (plantilla.motor !== 'handlebars') estado.abiertos.add('plantilla:' + codigo);
   estado.seleccion = { tipo: 'plantilla', codigo };
-  await abrirPestana(codigo, plantilla.recurso || plantilla.archivo_principal);
+  await abrirPestana(codigo, archivoPrincipal(plantilla));
   estado.seleccion = { tipo: 'plantilla', codigo };
   dibujarArbol();
   dibujarPropiedades();
@@ -630,14 +726,20 @@ function activar(id) {
   const actual = id && estado.buffers.get(id);
   $('bienvenida').hidden = !!actual;
   $('recurso').hidden = !actual || actual.texto;
-  $('editor').style.visibility = actual && actual.texto && !estado.respaldo ? 'visible' : 'hidden';
-  $('editor-respaldo').hidden = !(actual && actual.texto && estado.respaldo);
+  const esDiseno = !!actual && actual.nombre === ARCHIVO_DISENO;
+  $('editor').style.visibility = actual && actual.texto && !estado.respaldo && !esDiseno ? 'visible' : 'hidden';
+  $('editor-respaldo').hidden = !(actual && actual.texto && estado.respaldo && !esDiseno);
   mostrarHelpers(actual);
-  if (actual && actual.texto) mostrarEnEditor(actual);
+  // Las plantillas de código tienen las mismas vistas que las visuales (Diseño · Consulta · Código · Vista previa).
+  const suya = actual && plantillaDe(actual.codigo);
+  const libre = !!suya && actual.texto && suya.receta === 'pdf' && actual.nombre === archivoPrincipal(suya)
+    && !suya.archivos.some((a) => a.nombre === ARCHIVO_DISENO);
+  if (esDiseno || libre) window.disenador.mostrar(actual, libre); else window.disenador?.ocultar();
+  if (actual && actual.texto && !esDiseno) mostrarEnEditor(actual);
   if (actual && !actual.texto) mostrarRecurso(actual);
   if (actual) {
     const plantilla = plantillaDe(actual.codigo);
-    estado.seleccion = plantilla && actual.nombre === (plantilla.recurso || plantilla.archivo_principal)
+    estado.seleccion = plantilla && actual.nombre === archivoPrincipal(plantilla)
       ? { tipo: 'plantilla', codigo: actual.codigo } : { tipo: 'archivo', codigo: actual.codigo, nombre: actual.nombre };
     history.replaceState(null, '', '#' + encodeURIComponent(actual.codigo));
     cargarFuentes(actual.codigo);
@@ -655,7 +757,7 @@ function dibujarPestanas() {
     const b = estado.buffers.get(id);
     if (!b) continue;
     const plantilla = plantillaDe(b.codigo);
-    const principal = plantilla && b.nombre === (plantilla.recurso || plantilla.archivo_principal);
+    const principal = plantilla && b.nombre === archivoPrincipal(plantilla);
     const pestana = document.createElement('div');
     pestana.className = 'pestana' + (id === estado.activa ? ' activa' : '');
     pestana.title = `${areaDe(b.codigo) || ''}/${b.codigo}/${b.nombre}`;
@@ -732,14 +834,18 @@ function prepararModelo(b) {
 }
 
 function mostrarEnEditor(b) {
+  const generado = esGeneradoPorDiseno(b.codigo, b.nombre);
+  if (generado) avisoBarra('Archivo generado por el diseñador: es de solo lectura. Edita el diseño visual.');
   if (estado.respaldo) {
     const area = $('editor-respaldo');
+    area.readOnly = generado;
     area.value = b.actual;
     area.oninput = () => cambiarTexto(b, area.value);
     return;
   }
   if (!estado.editor) return;
   prepararModelo(b);
+  estado.editor.updateOptions({ readOnly: generado });
   estado.editor.setModel(b.modelo);
   estado.editor.focus();
 }
@@ -752,6 +858,7 @@ function cambiarTexto(b, texto, desdeModelo = false) {
       && !document.activeElement.closest('#propiedades')) dibujarPropiedades();
   if (antes !== sucio(b)) { dibujarPestanas(); dibujarArbol(); }
   actualizarBotones();
+  window.disenador?.alCambiarBuffer(b);
 }
 
 function mostrarRecurso(b) {
@@ -870,6 +977,22 @@ async function dibujarPropiedades() {
     boton.onclick = () => abrirArchivo(codigo, nombre);
     panel.append(boton);
   };
+  if (plantilla.diseno) opcion(ARCHIVO_DISENO, 'Diseño visual · ' + ARCHIVO_DISENO);
+  else if (plantilla.receta === 'pdf' && plantilla.motor === 'jinja2') {
+    const crear = document.createElement('button');
+    crear.className = 'opcion';
+    crear.textContent = 'Crear diseño visual…';
+    crear.title = 'Diseñar con bandas y elementos arrastrables, como en Jasper';
+    crear.onclick = async () => {
+      if (!confirm('Se crea diseno.json. Al guardarlo, plantilla.html.j2 se generará desde el diseño y reemplazará el HTML actual. ¿Continuar?')) return;
+      try {
+        await pedirJson('/api/archivos', { method: 'POST', headers: CABECERAS, body: JSON.stringify({ codigo, nombre: ARCHIVO_DISENO }) });
+        await cargarArbol();
+        await abrirArchivo(codigo, ARCHIVO_DISENO);
+      } catch (error) { avisoBarra('✕ ' + error.message); }
+    };
+    panel.append(crear);
+  }
   opcion(ARCHIVO_EJEMPLO, 'Datos de muestra · ' + (plantilla.muestra || ARCHIVO_EJEMPLO));
   if (plantilla.recurso) opcion(plantilla.recurso, 'Word · ' + plantilla.recurso);
   if (plantilla.motor === 'handlebars') opcion('helpers.js', 'Helpers');
@@ -905,6 +1028,9 @@ async function dibujarPropiedades() {
 function explicarArchivo(nombre, plantilla) {
   if (nombre === ARCHIVO_CONFIGURACION) return 'Receta, formato, márgenes y pie. Se edita también desde las propiedades de la plantilla.';
   if (nombre === ARCHIVO_EJEMPLO) return 'Datos de muestra con los que se ejecuta la plantilla .';
+  if (nombre === ARCHIVO_DISENO) return 'Diseño visual (bandas y elementos). Es la fuente de plantilla.html.j2.';
+  if (nombre === 'fuente.json') return 'Fuente de datos recordada: conexión, tabla o consultas SQL. No guarda contraseñas.';
+  if (plantilla.diseno && nombre === plantilla.archivo_principal) return 'HTML generado desde el diseño visual: solo lectura.';
   if (nombre === plantilla.archivo_principal) return 'Contenido de la plantilla (Jinja2).';
   if (/\.j2$/i.test(nombre)) return 'Parte de la plantilla: se usa con {% include %} o como encabezado/pie.';
   if (/\.css$/i.test(nombre)) return 'Estilos: inclúyelos con <style>{% include "' + nombre + '" %}</style>.';
@@ -968,6 +1094,8 @@ async function cargarFuentes(codigo) {
   const fuente = $('fuente');
   if (fuente.dataset.codigo === codigo) return;
   fuente.dataset.codigo = codigo;
+  await window.cargarFuenteGuardada?.(codigo);
+  if (fuente.dataset.codigo !== codigo) return;
   fuente.replaceChildren(new Option(plantillaDe(codigo)?.muestra || 'ejemplo.json', ''));
   const elegida = fuentesBD.get(codigo);
   if (elegida) fuente.append(new Option(elegida.etiqueta, '@bd', false, true));
@@ -988,6 +1116,7 @@ async function cargarFuentes(codigo) {
 async function ejecutar(salida = 'previa') {
   const codigo = codigoActual();
   if (!codigo) return;
+  if (salida === 'previa' && window.disenador?.activo()) window.disenador.irAPrevia();
   const turno = ++estado.generando;
   const cambios = Object.fromEntries(sucios(codigo).map((b) => [b.nombre, b.actual]));
   const cuerpo = { codigo, cambios, salida: salida === 'html' || salida === 'previa' ? salida : 'documento' };
@@ -1048,9 +1177,15 @@ async function ejecutar(salida = 'previa') {
     $('visor').src = url + '#navpanes=0&zoom=100';
   }
   avisar('✓ ' + resumen, 'ok');
+  if (window.disenador?.activo()) window.disenador.alPrevia(url, nombre, resumen);
 }
 
 function mostrarError(codigo, error) {
+  if (window.disenador?.activo()) {
+    const lugar = error.archivo ? `${error.archivo}${error.linea ? ' · línea ' + error.linea : ''}` : '';
+    const fragmento = (error.fragmento || []).map(([n, texto, marcada]) => `${marcada ? '»' : ' '} ${String(n).padStart(4)}  ${texto}`).join('\n');
+    window.disenador.alErrorPrevia(error, lugar, fragmento);
+  }
   $('reporte').click();
   $('descarga').hidden = true;
   $('tipo-vista').hidden = true;
@@ -1192,8 +1327,8 @@ function nuevaPlantilla() {
   const area = estado.seleccion && (estado.seleccion.area || areaDe(estado.seleccion.codigo));
   const bases = estado.arbol.flatMap(a => a.plantillas).filter(p => p.receta === 'docx').map(p => p.codigo);
   return dialogo('Nueva plantilla', [
-    { id:'tipo', etiqueta:'Motor y formato', valor:'handlebars', opciones:[
-      ['handlebars','Handlebars · PDF'], ['jinja2','Jinja2 · PDF'], ['xlsx','Handlebars · Excel'],
+    { id:'tipo', etiqueta:'Motor y formato', valor:'diseno', opciones:[
+      ['diseno','Diseñador visual · PDF (arrastrar y soltar)'], ['handlebars','Handlebars · PDF'], ['jinja2','Jinja2 · PDF'], ['xlsx','Handlebars · Excel'],
       ...(bases.length ? [['docx','Handlebars · Word']] : []),
     ] },
     { id:'base', etiqueta:'Solo Word · copiar diseño y datos de', valor:bases[0], opciones:bases.map(c => [c,c]) },
@@ -1205,6 +1340,30 @@ function nuevaPlantilla() {
     await abrirPlantilla(creada.codigo);
     avisoBarra(`✓ Plantilla ${creada.area}/${creada.codigo} creada`);
   });
+}
+
+function importarJrxml() {
+  const selector = document.createElement('input');
+  selector.type = 'file';
+  selector.accept = '.jrxml,.xml';
+  selector.onchange = async () => {
+    const archivo = selector.files[0];
+    if (!archivo) return;
+    const texto = await archivo.text();
+    const sugerido = archivo.name.replace(/\.[^.]+$/, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    const area = estado.seleccion && (estado.seleccion.area || areaDe(estado.seleccion.codigo));
+    dialogo('Importar reporte de Jasper', [
+      { id: 'area', etiqueta: 'área (carpeta)', valor: area || 'EJEMPLOS', lista: estado.arbol.map((a) => a.area), ayuda: 'Mayúsculas y guion bajo. Si no existe, se crea.' },
+      { id: 'codigo', etiqueta: 'código', valor: sugerido, ayuda: archivo.name + ' · minúsculas y guiones.' },
+    ], async (e) => {
+      const creada = await pedirJson('/api/importar-jrxml', { method: 'POST', headers: CABECERAS, body: JSON.stringify({ area: e.area.value, codigo: e.codigo.value, jrxml: texto }) });
+      await cargarArbol();
+      await abrirPlantilla(creada.codigo);
+      avisoBarra(`✓ ${archivo.name} importado como ${creada.area}/${creada.codigo}`);
+      if (creada.advertencias.length) setTimeout(() => alert('Importado con avisos:\n\n• ' + creada.advertencias.slice(0, 15).join('\n• ') + (creada.advertencias.length > 15 ? `\n… y ${creada.advertencias.length - 15} más` : '')), 300);
+    });
+  };
+  selector.click();
 }
 
 function nuevoArchivo() {
@@ -1222,6 +1381,7 @@ function nuevoArchivo() {
 function subirRecurso(codigoFijo, nombreFijo) {
   const codigo = codigoFijo || codigoActual();
   if (!codigo) { avisoBarra('Primero elige la plantilla donde va el recurso.'); return; }
+  const enDiseno = !!window.disenador?.activo() && !nombreFijo;
   const selector = document.createElement('input');
   selector.type = 'file';
   selector.accept = '.png,.jpg,.jpeg,.gif,.webp,.svg,.ttf,.otf,.woff,.woff2,.docx,.xlsx,.pdf';
@@ -1235,7 +1395,7 @@ function subirRecurso(codigoFijo, nombreFijo) {
     } catch (error) { avisoBarra('✕ ' + error.message); return; }
     estado.buffers.delete(clave(codigo, nombre));
     await cargarArbol();
-    await abrirArchivo(codigo, nombre);
+    if (!enDiseno) await abrirArchivo(codigo, nombre);
     avisoBarra(`✓ ${nombre} subido`);
   };
   selector.click();
@@ -1245,7 +1405,16 @@ function subirRecurso(codigoFijo, nombreFijo) {
 
 function vigilar() {
   const eventos = new EventSource('/api/eventos');
-  let pendiente = null;
+  let pendiente = null, version = null;
+  eventos.addEventListener('listo', (evento) => {
+    const nueva = JSON.parse(evento.data).version;
+    if (version && nueva !== version) {
+      // Con cambios sin guardar no se recarga solo: se perderían.
+      if (!sucios().length) return location.reload();
+      avisoBarra('DJreport se actualizó: guarda tus cambios y recarga la página.');
+    }
+    version = version || nueva;
+  });
   eventos.addEventListener('cambio', (evento) => {
     const { archivos } = JSON.parse(evento.data);
     clearTimeout(pendiente);
@@ -1345,12 +1514,12 @@ $('menu-ejecutar').addEventListener('click', (e) => { const s = e.target.closest
 $('menu-nuevo').addEventListener('click', (e) => {
   const opcion = e.target.closest('button');
   if (!opcion) return;
-  ({ plantilla: nuevaPlantilla, archivo: nuevoArchivo, recurso: () => subirRecurso() })[opcion.dataset.nuevo]();
+  ({ plantilla: nuevaPlantilla, jrxml: importarJrxml, archivo: nuevoArchivo, recurso: () => subirRecurso() })[opcion.dataset.nuevo]();
 });
 $('ejecutar').addEventListener('click', () => ejecutar());
 $('guardar').addEventListener('click', guardarActiva);
 $('guardar-todo').addEventListener('click', guardarTodo);
-$('fuente').addEventListener('change', () => ejecutar());
+$('fuente').addEventListener('change', () => { window.disenador?.refrescarCampos(); ejecutar(); });
 $('buscar').addEventListener('input', dibujarArbol);
 $('plegar').addEventListener('click', () => { estado.abiertos.clear(); dibujarArbol(); });
 window.addEventListener('beforeunload', (evento) => { if (sucios().length) { evento.preventDefault(); evento.returnValue = ''; } });
@@ -1417,6 +1586,8 @@ $('editor-respaldo').addEventListener('keydown', (evento) => {
   window.addEventListener('hashchange', () => { const c = decodeURIComponent(location.hash.slice(1)); if (plantillaDe(c)) abrirPlantilla(c); });
 })();
 </script>
+<script src="/disenador.js"></script>
 <script src="/conexiones.js"></script>
+<script src="/consulta.js"></script>
 </body>
 </html>

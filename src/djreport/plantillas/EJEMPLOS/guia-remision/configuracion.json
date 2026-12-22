@@ -1,0 +1,16 @@
+{
+  "receta": "pdf",
+  "descripcion": "Importado de Guia_Remision.jrxml",
+  "nombre_archivo": "guia-remision.pdf",
+  "pdf": {
+    "ancho": "8.2639in",
+    "alto": "11.6944in",
+    "margenes": {
+      "arriba": "0.2778in",
+      "derecha": "0.2778in",
+      "abajo": "0.2778in",
+      "izquierda": "0.2778in"
+    },
+    "pie": "pie.html.j2"
+  }
+}

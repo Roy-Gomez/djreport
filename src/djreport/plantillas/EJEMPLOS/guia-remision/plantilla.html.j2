@@ -1,0 +1,233 @@
+{# Generado por el diseñador de DJreport desde diseno.json: los cambios hechos aquí se pierden al guardar el diseño. #}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 10pt; color: #000; }
+    table.bandas { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    table.bandas td { padding: 0; }
+    table.bandas tr { break-inside: avoid; }
+    thead { display: table-header-group; }
+    .banda { width: 100%; overflow: visible; }
+  </style>
+</head>
+<body>
+    <table class="bandas">
+      <tbody>
+        {% set gr = namespace(clave=none, ultima=none, primero=true) %}
+        {% for fila in (filas) or [] %}
+        {% set clave_actual = (fila.id) %}
+        {% if not gr.primero and clave_actual != gr.clave %}
+        {% with fila = gr.ultima %}
+        <tr><td>
+          <div class="banda banda-grupo_pie" style="position:relative;height:154.5px">
+            <!-- Banda: Pie de grupo -->
+            {% if not (not ((fila.observaciones or "")|trim)) %}
+            <!-- Rectángulo -->
+            <div data-caja style="position:absolute;box-sizing:border-box;overflow:hidden;left:0px;top:13.5px;width:740px;height:18.5px;border:0.5px solid #A6A6A6"></div>
+            {% endif %}
+            {% if not (not (not ((fila.observaciones or "")|trim))) %}<i data-colapsa="0,32" hidden></i>{% endif %}
+            {% if (not (not ((fila.observaciones or "")|trim))) %}
+            <!-- Texto -->
+            <div style="position:absolute;box-sizing:border-box;overflow:hidden;left:0px;top:17.5px;width:133.5px;height:14.5px;font-family:Arial;font-size:8pt;color:#000000;padding:0px;display:flex;align-items:flex-start;font-weight:bold"><div style="width:100%;text-align:right">{{ "OBSERVACIONES:" | saltos }}</div></div>
+            {% endif %}
+            {% if not (not (not ((fila.observaciones or "")|trim))) %}<i data-colapsa="0,32" hidden></i>{% endif %}
+            {% if (not (not ((fila.observaciones or "")|trim))) %}
+            <!-- Campo -->
+            <div data-crece style="position:absolute;box-sizing:border-box;overflow:hidden;left:137.5px;top:17.5px;width:593.5px;height:14.5px;font-family:Arial;font-size:8pt;color:#000000;padding:0px;display:flex;align-items:flex-start"><div style="width:100%;text-align:left;white-space:pre-wrap">{{ (fila.observaciones) if (fila.observaciones) is not none else "" }}</div></div>
+            {% endif %}
+            {% if not (not (not ((fila.observaciones or "")|trim))) %}<i data-colapsa="0,32" hidden></i>{% endif %}
+            <!-- Rectángulo -->
+            <div data-caja style="position:absolute;box-sizing:border-box;overflow:hidden;left:0px;top:45px;width:740px;height:106.5px;border:0.5px solid #A6A6A6"></div>
+            <!-- Campo -->
+            <div data-crece style="position:absolute;box-sizing:border-box;overflow:hidden;left:8px;top:53.5px;width:600px;height:90.5px;font-family:Arial;font-size:8pt;color:#000000;padding:0px;display:flex;align-items:flex-start"><div style="width:100%;text-align:left">{{ ("Representación impresa de la GUIA DE REMISIÓN " ~ (("TRANSPORTISTA" if fila.tipo_guia == 8 else "REMITENTE")) ~ " ELECTRÓNICA, para ver el documento visita <b>" ~ fila.enlace ~ "</b><br/><br/>Emitido mediante un <b>PROVEEDOR Autorizado por la SUNAT</b> mediante Resolución de Intendencia No. <b>" ~ parametros.RESOLUCION_INTENDENCIA ~ "</b>") | marcado }}</div></div>
+            <!-- Código QR -->
+            <div style="position:absolute;box-sizing:border-box;overflow:hidden;left:630px;top:50px;width:93.5px;height:93.5px"><img src="{{ (fila.qr) | qr }}" alt="" style="width:100%;height:100%;object-fit:contain;display:block;image-rendering:pixelated"></div>
+          </div>
+        </td></tr>
+        {% endwith %}
+        {% endif %}
+        {% if gr.primero or clave_actual != gr.clave %}
+        <tr><td>
+          <div class="banda banda-grupo_enc" style="position:relative;height:420px">
+            <!-- Banda: Encabezado de grupo -->
+            <!-- Campo -->
+            <div data-crece style="position:absolute;box-sizing:border-box;overflow:hidden;left:0px;top:88px;width:480px;height:48px;font-family:Arial;font-size:8pt;color:#000000;padding:0px;display:flex;align-items:flex-start"><div style="width:100%;text-align:left">{{ ("<b>" ~ fila.empresa_nombre ~ "</b><br/>" ~ fila.empresa_direccion ~ "<br/>" ~ fila.empresa_ubicacion) | marcado }}</div></div>
+            <!-- Rectángulo -->
+            <div data-caja style="position:absolute;box-sizing:border-box;overflow:hidden;left:493.5px;top:0px;width:246.5px;height:125.5px;background:#F2F2F2;border:0.75px solid #A6A6A6;border-radius:8px"></div>
+            <!-- Campo -->
+            <div style="position:absolute;box-sizing:border-box;overflow:hidden;left:498.5px;top:2.5px;width:236px;height:120px;font-family:Arial;font-size:13pt;color:#000000;padding:0px;display:flex;align-items:center;font-weight:bold"><div style="width:100%;text-align:center;white-space:pre-wrap">{{ ("RUC " ~ fila.empresa_ruc ~ "\nGUIA DE REMISIÓN\n" ~ (("TRANSPORTISTA" if fila.tipo_guia == 8 else "REMITENTE")) ~ "\nELECTRÓNICA\n" ~ fila.serie_numero) if ("RUC " ~ fila.empresa_ruc ~ "\nGUIA DE REMISIÓN\n" ~ (("TRANSPORTISTA" if fila.tipo_guia == 8 else "REMITENTE")) ~ "\nELECTRÓNICA\n" ~ fila.serie_numero) is not none else "" }}</div></div>
+            {% if fila.tipo_guia == 8 %}
+            <!-- Rectángulo -->
+            <div data-caja style="position:absolute;box-sizing:border-box;overflow:hidden;left:0px;top:144px;width:740px;height:21.5px;background:#EEEEEE;border:0.5px solid #A6A6A6;border-radius:4px"></div>
+            {% endif %}
+            {% if not (fila.tipo_guia == 8) %}<i data-colapsa="138.5,44" hidden></i>{% endif %}
+            {% if fila.tipo_guia == 8 %}
+            <!-- Texto -->
+            <div style="position:absolute;box-sizing:border-box;overflow:hidden;left:8px;top:144px;width:400px;height:21.5px;font-family:Arial;font-size:8.5pt;color:#000000;padding:0px;display:flex;align-items:center;font-weight:bold"><div style="width:100%;text-align:left">{{ "REMITENTE" | saltos }}</div></div>
+            {% endif %}
+            {% if not (fila.tipo_guia == 8) %}<i data-colapsa="138.5,44" hidden></i>{% endif %}
+            {% if fila.tipo_guia == 8 %}
+            <!-- Rectángulo -->
+            <div data-caja style="position:absolute;box-sizing:border-box;overflow:hidden;left:0px;top:164px;width:740px;height:18.5px;border:0.5px solid #A6A6A6"></div>
+            {% endif %}
+            {% if not (fila.tipo_guia == 8) %}<i data-colapsa="138.5,44" hidden></i>{% endif %}
+            {% if (fila.tipo_guia == 8) %}
+            <!-- Campo -->
+            <div data-crece style="position:absolute;box-sizing:border-box;overflow:hidden;left:0px;top:166.5px;width:296px;height:14.5px;font-family:Arial;font-size:8pt;color:#000000;padding:0px;display:flex;align-items:flex-start;font-weight:bold"><div style="width:100%;text-align:right;white-space:pre-wrap">{{ (fila.rem_tipo_doc ~ ":\nDENOMINACIÓN:") if (fila.rem_tipo_doc ~ ":\nDENOMINACIÓN:") is not none else "" }}</div></div>
+            {% endif %}
+            {% if not (fila.tipo_guia == 8) %}<i data-colapsa="138.5,44" hidden></i>{% endif %}
+            {% if (fila.tipo_guia == 8) %}
+            <!-- Campo -->
+            <div data-crece style="position:absolute;box-sizing:border-box;overflow:hidden;left:300px;top:166.5px;width:433.5px;height:14.5px;font-family:Arial;font-size:8pt;color:#000000;padding:0px;display:flex;align-items:flex-start"><div style="width:100%;text-align:left;white-space:pre-wrap">{{ (fila.rem_numero ~ "\n" ~ fila.rem_nombre) if (fila.rem_numero ~ "\n" ~ fila.rem_nombre) is not none else "" }}</div></div>
+            {% endif %}
+            {% if not (fila.tipo_guia == 8) %}<i data-colapsa="138.5,44" hidden></i>{% endif %}
+            <!-- Rectángulo -->
+            <div data-caja style="position:absolute;box-sizing:border-box;overflow:hidden;left:0px;top:188px;width:740px;height:21.5px;background:#EEEEEE;border:0.5px solid #A6A6A6;border-radius:4px"></div>
+            <!-- Texto -->
+            <div style="position:absolute;box-sizing:border-box;overflow:hidden;left:8px;top:188px;width:400px;height:21.5px;font-family:Arial;font-size:8.5pt;color:#000000;padding:0px;display:flex;align-items:center;font-weight:bold"><div style="width:100%;text-align:left">{{ "DESTINATARIO" | saltos }}</div></div>
+            <!-- Rectángulo -->
+            <div data-caja style="position:absolute;box-sizing:border-box;overflow:hidden;left:0px;top:208px;width:740px;height:18.5px;border:0.5px solid #A6A6A6"></div>
+            <!-- Campo -->
+            <div data-crece style="position:absolute;box-sizing:border-box;overflow:hidden;left:0px;top:210.5px;width:296px;height:14.5px;font-family:Arial;font-size:8pt;color:#000000;padding:0px;display:flex;align-items:flex-start;font-weight:bold"><div style="width:100%;text-align:right;white-space:pre-wrap">{{ (fila.dest_tipo_doc ~ ":\nDENOMINACIÓN:") if (fila.dest_tipo_doc ~ ":\nDENOMINACIÓN:") is not none else "" }}</div></div>
+            <!-- Campo -->
+            <div data-crece style="position:absolute;box-sizing:border-box;overflow:hidden;left:300px;top:210.5px;width:433.5px;height:14.5px;font-family:Arial;font-size:8pt;color:#000000;padding:0px;display:flex;align-items:flex-start"><div style="width:100%;text-align:left;white-space:pre-wrap">{{ (fila.dest_numero ~ "\n" ~ fila.dest_nombre) if (fila.dest_numero ~ "\n" ~ fila.dest_nombre) is not none else "" }}</div></div>
+            <!-- Rectángulo -->
+            <div data-caja style="position:absolute;box-sizing:border-box;overflow:hidden;left:0px;top:232px;width:740px;height:21.5px;background:#EEEEEE;border:0.5px solid #A6A6A6;border-radius:4px"></div>
+            <!-- Texto -->
+            <div style="position:absolute;box-sizing:border-box;overflow:hidden;left:8px;top:232px;width:400px;height:21.5px;font-family:Arial;font-size:8.5pt;color:#000000;padding:0px;display:flex;align-items:center;font-weight:bold"><div style="width:100%;text-align:left">{{ "DATOS DEL TRASLADO" | saltos }}</div></div>
+            <!-- Rectángulo -->
+            <div data-caja style="position:absolute;box-sizing:border-box;overflow:hidden;left:0px;top:252px;width:740px;height:18.5px;border:0.5px solid #A6A6A6"></div>
+            <!-- Campo -->
+            <div data-crece style="position:absolute;box-sizing:border-box;overflow:hidden;left:0px;top:254.5px;width:296px;height:14.5px;font-family:Arial;font-size:8pt;color:#000000;padding:0px;display:flex;align-items:flex-start;font-weight:bold"><div style="width:100%;text-align:right;white-space:pre-wrap">{{ ("FECHA EMISIÓN:\nFECHA INICIO DE TRASLADO:" ~ (("\nFECHA ENTREGA A TRANSPORTISTA:" if fila.tipo_guia != 8 and not ("02" == fila.tipo_transporte) else "")) ~ (("\nMOTIVO DE TRASLADO:\nMODALIDAD DE TRANSPORTE:" if fila.tipo_guia != 8 else "")) ~ "\nPESO BRUTO TOTAL (" ~ fila.unidad_peso ~ "):" ~ (("\nNÚMERO DE BULTOS:" if fila.tipo_guia != 8 else ""))) if ("FECHA EMISIÓN:\nFECHA INICIO DE TRASLADO:" ~ (("\nFECHA ENTREGA A TRANSPORTISTA:" if fila.tipo_guia != 8 and not ("02" == fila.tipo_transporte) else "")) ~ (("\nMOTIVO DE TRASLADO:\nMODALIDAD DE TRANSPORTE:" if fila.tipo_guia != 8 else "")) ~ "\nPESO BRUTO TOTAL (" ~ fila.unidad_peso ~ "):" ~ (("\nNÚMERO DE BULTOS:" if fila.tipo_guia != 8 else ""))) is not none else "" }}</div></div>
+            <!-- Campo -->
+            <div data-crece style="position:absolute;box-sizing:border-box;overflow:hidden;left:300px;top:254.5px;width:433.5px;height:14.5px;font-family:Arial;font-size:8pt;color:#000000;padding:0px;display:flex;align-items:flex-start"><div style="width:100%;text-align:left;white-space:pre-wrap">{{ (fila.fecha_emision ~ "\n" ~ fila.fecha_inicio ~ (("\n" ~ fila.fecha_entrega if fila.tipo_guia != 8 and not ("02" == fila.tipo_transporte) else "")) ~ (("\n" ~ fila.motivo ~ "\n" ~ fila.modalidad if fila.tipo_guia != 8 else "")) ~ "\n" ~ fila.peso ~ (("\n" ~ fila.bultos if fila.tipo_guia != 8 else ""))) if (fila.fecha_emision ~ "\n" ~ fila.fecha_inicio ~ (("\n" ~ fila.fecha_entrega if fila.tipo_guia != 8 and not ("02" == fila.tipo_transporte) else "")) ~ (("\n" ~ fila.motivo ~ "\n" ~ fila.modalidad if fila.tipo_guia != 8 else "")) ~ "\n" ~ fila.peso ~ (("\n" ~ fila.bultos if fila.tipo_guia != 8 else ""))) is not none else "" }}</div></div>
+            <!-- Rectángulo -->
+            <div data-caja style="position:absolute;box-sizing:border-box;overflow:hidden;left:0px;top:276px;width:740px;height:21.5px;background:#EEEEEE;border:0.5px solid #A6A6A6;border-radius:4px"></div>
+            <!-- Texto -->
+            <div style="position:absolute;box-sizing:border-box;overflow:hidden;left:8px;top:276px;width:400px;height:21.5px;font-family:Arial;font-size:8.5pt;color:#000000;padding:0px;display:flex;align-items:center;font-weight:bold"><div style="width:100%;text-align:left">{{ "DATOS DEL TRANSPORTE" | saltos }}</div></div>
+            <!-- Rectángulo -->
+            <div data-caja style="position:absolute;box-sizing:border-box;overflow:hidden;left:0px;top:296px;width:740px;height:18.5px;border:0.5px solid #A6A6A6"></div>
+            <!-- Campo -->
+            <div data-crece style="position:absolute;box-sizing:border-box;overflow:hidden;left:0px;top:298.5px;width:296px;height:14.5px;font-family:Arial;font-size:8pt;color:#000000;padding:0px;display:flex;align-items:flex-start;font-weight:bold"><div style="width:100%;text-align:right;white-space:pre-wrap">{{ (("CONDUCTOR:\nLICENCIA:\nPLACA DEL VEHÍCULO:" ~ (("" if (not ((fila.tuc or ""))) else "\nTUC:")) if (fila.tipo_guia == 8 or ("02" == fila.tipo_transporte)) else "TRANSPORTISTA:")) if (("CONDUCTOR:\nLICENCIA:\nPLACA DEL VEHÍCULO:" ~ (("" if (not ((fila.tuc or ""))) else "\nTUC:")) if (fila.tipo_guia == 8 or ("02" == fila.tipo_transporte)) else "TRANSPORTISTA:")) is not none else "" }}</div></div>
+            <!-- Campo -->
+            <div data-crece style="position:absolute;box-sizing:border-box;overflow:hidden;left:300px;top:298.5px;width:433.5px;height:14.5px;font-family:Arial;font-size:8pt;color:#000000;padding:0px;display:flex;align-items:flex-start"><div style="width:100%;text-align:left;white-space:pre-wrap">{{ (("DNI " ~ fila.cond_doc ~ " - " ~ fila.cond_nombre ~ "\n" ~ fila.cond_licencia ~ "\n" ~ fila.placa ~ (("" if (not ((fila.tuc or ""))) else "\n" ~ fila.tuc)) if (fila.tipo_guia == 8 or ("02" == fila.tipo_transporte)) else "RUC " ~ fila.transp_ruc ~ " - " ~ fila.transp_nombre)) if (("DNI " ~ fila.cond_doc ~ " - " ~ fila.cond_nombre ~ "\n" ~ fila.cond_licencia ~ "\n" ~ fila.placa ~ (("" if (not ((fila.tuc or ""))) else "\n" ~ fila.tuc)) if (fila.tipo_guia == 8 or ("02" == fila.tipo_transporte)) else "RUC " ~ fila.transp_ruc ~ " - " ~ fila.transp_nombre)) is not none else "" }}</div></div>
+            <!-- Rectángulo -->
+            <div data-caja style="position:absolute;box-sizing:border-box;overflow:hidden;left:0px;top:320px;width:740px;height:21.5px;background:#EEEEEE;border:0.5px solid #A6A6A6;border-radius:4px"></div>
+            <!-- Texto -->
+            <div style="position:absolute;box-sizing:border-box;overflow:hidden;left:8px;top:320px;width:533.5px;height:21.5px;font-family:Arial;font-size:8.5pt;color:#000000;padding:0px;display:flex;align-items:center;font-weight:bold"><div style="width:100%;text-align:left">{{ "DATOS DEL PUNTO DE PARTIDA Y PUNTO DE LLEGADA" | saltos }}</div></div>
+            <!-- Rectángulo -->
+            <div data-caja style="position:absolute;box-sizing:border-box;overflow:hidden;left:0px;top:340px;width:740px;height:40px;border:0.5px solid #A6A6A6"></div>
+            <!-- Campo -->
+            <div data-crece style="position:absolute;box-sizing:border-box;overflow:hidden;left:0px;top:342.5px;width:296px;height:14.5px;font-family:Arial;font-size:8pt;color:#000000;padding:0px;display:flex;align-items:flex-start;font-weight:bold"><div style="width:100%;text-align:right;white-space:pre-wrap">{{ ("PUNTO DE PARTIDA:") if ("PUNTO DE PARTIDA:") is not none else "" }}</div></div>
+            <!-- Campo -->
+            <div data-crece style="position:absolute;box-sizing:border-box;overflow:hidden;left:300px;top:342.5px;width:433.5px;height:14.5px;font-family:Arial;font-size:8pt;color:#000000;padding:0px;display:flex;align-items:flex-start"><div style="width:100%;text-align:left;white-space:pre-wrap">{{ ("(" ~ fila.partida_ubigeo ~ ") " ~ fila.partida_dir) if ("(" ~ fila.partida_ubigeo ~ ") " ~ fila.partida_dir) is not none else "" }}</div></div>
+            <!-- Campo -->
+            <div data-crece style="position:absolute;box-sizing:border-box;overflow:hidden;left:0px;top:360px;width:296px;height:14.5px;font-family:Arial;font-size:8pt;color:#000000;padding:0px;display:flex;align-items:flex-start;font-weight:bold"><div style="width:100%;text-align:right;white-space:pre-wrap">{{ ("PUNTO DE LLEGADA:") if ("PUNTO DE LLEGADA:") is not none else "" }}</div></div>
+            <!-- Campo -->
+            <div data-crece style="position:absolute;box-sizing:border-box;overflow:hidden;left:300px;top:360px;width:433.5px;height:14.5px;font-family:Arial;font-size:8pt;color:#000000;padding:0px;display:flex;align-items:flex-start"><div style="width:100%;text-align:left;white-space:pre-wrap">{{ ("(" ~ fila.llegada_ubigeo ~ ") " ~ fila.llegada_dir) if ("(" ~ fila.llegada_ubigeo ~ ") " ~ fila.llegada_dir) is not none else "" }}</div></div>
+            <!-- Texto -->
+            <div style="position:absolute;box-sizing:border-box;overflow:hidden;left:0px;top:398.5px;width:40px;height:18.5px;font-family:Arial;font-size:8.5pt;color:#000000;padding:0px;display:flex;align-items:center;font-weight:bold"><div style="width:100%;text-align:center">{{ "Nro." | saltos }}</div></div>
+            <!-- Texto -->
+            <div style="position:absolute;box-sizing:border-box;overflow:hidden;left:40px;top:398.5px;width:113.5px;height:18.5px;font-family:Arial;font-size:8.5pt;color:#000000;padding:0px;display:flex;align-items:center;font-weight:bold"><div style="width:100%;text-align:center">{{ "C\u00d3D." | saltos }}</div></div>
+            <!-- Texto -->
+            <div style="position:absolute;box-sizing:border-box;overflow:hidden;left:160px;top:398.5px;width:413.5px;height:18.5px;font-family:Arial;font-size:8.5pt;color:#000000;padding:0px;display:flex;align-items:center;font-weight:bold"><div style="width:100%;text-align:left">{{ "DESCRIPCI\u00d3N" | saltos }}</div></div>
+            <!-- Texto -->
+            <div style="position:absolute;box-sizing:border-box;overflow:hidden;left:580px;top:398.5px;width:60px;height:18.5px;font-family:Arial;font-size:8.5pt;color:#000000;padding:0px;display:flex;align-items:center;font-weight:bold"><div style="width:100%;text-align:left">{{ "U/M" | saltos }}</div></div>
+            <!-- Texto -->
+            <div style="position:absolute;box-sizing:border-box;overflow:hidden;left:646.5px;top:398.5px;width:93.5px;height:18.5px;font-family:Arial;font-size:8.5pt;color:#000000;padding:0px;display:flex;align-items:center;font-weight:bold"><div style="width:100%;text-align:right">{{ "CANTIDAD" | saltos }}</div></div>
+            <!-- Línea -->
+            <div style="position:absolute;box-sizing:border-box;overflow:hidden;left:0px;top:418.5px;width:740px;height:1px;background:#A6A6A6"></div>
+            <!-- Imagen -->
+            <div style="position:absolute;box-sizing:border-box;overflow:hidden;left:0px;top:5px;width:225px;height:80px"><img src="{{ "logo-dysecom.png" | imagen }}" alt="" style="width:100%;height:100%;object-fit:contain;display:block"></div>
+          </div>
+        </td></tr>
+        {% endif %}
+        <tr><td>
+          <div class="banda banda-detalle" style="position:relative;height:18.5px">
+            <!-- Banda: Detalle -->
+            {% if loop.index % 2 == 0 %}
+            <!-- Rectángulo -->
+            <div data-caja style="position:absolute;box-sizing:border-box;overflow:hidden;left:0px;top:0px;width:740px;height:18.5px;background:#F2F2F2"></div>
+            {% endif %}
+            <!-- Campo -->
+            <div style="position:absolute;box-sizing:border-box;overflow:hidden;left:0px;top:0px;width:40px;height:18.5px;font-family:Arial;font-size:8pt;color:#000000;padding:0px;display:flex;align-items:center"><div style="width:100%;text-align:center;white-space:pre-wrap">{{ (fila.item_nro) if (fila.item_nro) is not none else "" }}</div></div>
+            <!-- Campo -->
+            <div style="position:absolute;box-sizing:border-box;overflow:hidden;left:40px;top:0px;width:113.5px;height:18.5px;font-family:Arial;font-size:8pt;color:#000000;padding:0px;display:flex;align-items:center"><div style="width:100%;text-align:center;white-space:pre-wrap">{{ (fila.item_cod) if (fila.item_cod) is not none else "" }}</div></div>
+            <!-- Campo -->
+            <div data-crece style="position:absolute;box-sizing:border-box;overflow:hidden;left:160px;top:0px;width:413.5px;height:18.5px;font-family:Arial;font-size:8pt;color:#000000;padding:0px;display:flex;align-items:center"><div style="width:100%;text-align:left;white-space:pre-wrap">{{ (fila.item_desc) if (fila.item_desc) is not none else "" }}</div></div>
+            <!-- Campo -->
+            <div style="position:absolute;box-sizing:border-box;overflow:hidden;left:580px;top:0px;width:60px;height:18.5px;font-family:Arial;font-size:8pt;color:#000000;padding:0px;display:flex;align-items:center"><div style="width:100%;text-align:left;white-space:pre-wrap">{{ (fila.item_um) if (fila.item_um) is not none else "" }}</div></div>
+            <!-- Campo -->
+            <div style="position:absolute;box-sizing:border-box;overflow:hidden;left:646.5px;top:0px;width:93.5px;height:18.5px;font-family:Arial;font-size:8pt;color:#000000;padding:0px;display:flex;align-items:center"><div style="width:100%;text-align:right;white-space:pre-wrap">{{ (fila.item_cant) if (fila.item_cant) is not none else "" }}</div></div>
+          </div>
+        </td></tr>
+        {% set gr.clave = clave_actual %}{% set gr.ultima = fila %}{% set gr.primero = false %}
+        {% endfor %}
+        {% if not gr.primero %}
+        {% with fila = gr.ultima %}
+        <tr><td>
+          <div class="banda banda-grupo_pie" style="position:relative;height:154.5px">
+            <!-- Banda: Pie de grupo -->
+            {% if not (not ((fila.observaciones or "")|trim)) %}
+            <!-- Rectángulo -->
+            <div data-caja style="position:absolute;box-sizing:border-box;overflow:hidden;left:0px;top:13.5px;width:740px;height:18.5px;border:0.5px solid #A6A6A6"></div>
+            {% endif %}
+            {% if not (not (not ((fila.observaciones or "")|trim))) %}<i data-colapsa="0,32" hidden></i>{% endif %}
+            {% if (not (not ((fila.observaciones or "")|trim))) %}
+            <!-- Texto -->
+            <div style="position:absolute;box-sizing:border-box;overflow:hidden;left:0px;top:17.5px;width:133.5px;height:14.5px;font-family:Arial;font-size:8pt;color:#000000;padding:0px;display:flex;align-items:flex-start;font-weight:bold"><div style="width:100%;text-align:right">{{ "OBSERVACIONES:" | saltos }}</div></div>
+            {% endif %}
+            {% if not (not (not ((fila.observaciones or "")|trim))) %}<i data-colapsa="0,32" hidden></i>{% endif %}
+            {% if (not (not ((fila.observaciones or "")|trim))) %}
+            <!-- Campo -->
+            <div data-crece style="position:absolute;box-sizing:border-box;overflow:hidden;left:137.5px;top:17.5px;width:593.5px;height:14.5px;font-family:Arial;font-size:8pt;color:#000000;padding:0px;display:flex;align-items:flex-start"><div style="width:100%;text-align:left;white-space:pre-wrap">{{ (fila.observaciones) if (fila.observaciones) is not none else "" }}</div></div>
+            {% endif %}
+            {% if not (not (not ((fila.observaciones or "")|trim))) %}<i data-colapsa="0,32" hidden></i>{% endif %}
+            <!-- Rectángulo -->
+            <div data-caja style="position:absolute;box-sizing:border-box;overflow:hidden;left:0px;top:45px;width:740px;height:106.5px;border:0.5px solid #A6A6A6"></div>
+            <!-- Campo -->
+            <div data-crece style="position:absolute;box-sizing:border-box;overflow:hidden;left:8px;top:53.5px;width:600px;height:90.5px;font-family:Arial;font-size:8pt;color:#000000;padding:0px;display:flex;align-items:flex-start"><div style="width:100%;text-align:left">{{ ("Representación impresa de la GUIA DE REMISIÓN " ~ (("TRANSPORTISTA" if fila.tipo_guia == 8 else "REMITENTE")) ~ " ELECTRÓNICA, para ver el documento visita <b>" ~ fila.enlace ~ "</b><br/><br/>Emitido mediante un <b>PROVEEDOR Autorizado por la SUNAT</b> mediante Resolución de Intendencia No. <b>" ~ parametros.RESOLUCION_INTENDENCIA ~ "</b>") | marcado }}</div></div>
+            <!-- Código QR -->
+            <div style="position:absolute;box-sizing:border-box;overflow:hidden;left:630px;top:50px;width:93.5px;height:93.5px"><img src="{{ (fila.qr) | qr }}" alt="" style="width:100%;height:100%;object-fit:contain;display:block;image-rendering:pixelated"></div>
+          </div>
+        </td></tr>
+        {% endwith %}
+        {% endif %}
+      </tbody>
+    </table>
+<script>
+document.querySelectorAll('.banda').forEach((banda) => {
+  const huecos = [...new Set([...banda.querySelectorAll(':scope > i[data-colapsa]')].map((i) => i.dataset.colapsa))]
+    .map((h) => h.split(',').map(Number));
+  const items = [...banda.querySelectorAll(':scope > div')]
+    .map((n) => ({ n, y: parseFloat(n.style.top), h: parseFloat(n.style.height) }))
+    .sort((a, b) => a.y - b.y || a.h - b.h);
+  const fin = (i) => i.y + i.h;
+  for (const i of items) {
+    i.baja = 0;
+    for (const o of items) if (o !== i && fin(o) <= i.y + 0.5) i.baja = Math.max(i.baja, o.baja + o.extra || 0);
+    i.extra = i.n.hasAttribute('data-crece') && i.n.firstElementChild
+      ? Math.max(0, i.n.firstElementChild.offsetHeight + i.n.offsetHeight - i.n.clientHeight
+          + 2 * parseFloat(i.n.style.padding || 0) - i.h) : 0;
+  }
+  for (const i of items) {
+    if (!i.n.hasAttribute('data-caja')) continue;
+    for (const o of items) {
+      if (o !== i && o.y >= i.y - 0.5 && fin(o) <= fin(i) + 0.5) i.extra = Math.max(i.extra, o.baja - i.baja + o.extra);
+    }
+    for (const o of items) if (fin(i) <= o.y + 0.5) o.baja = Math.max(o.baja, i.baja + i.extra);
+  }
+  const subida = (y) => huecos.reduce((s, [hy, alto]) => s + (hy + alto <= y + 0.5 ? alto : 0), 0);
+  for (const i of items) {
+    i.n.style.top = i.y + i.baja - subida(i.y) + 'px';
+    i.n.style.height = i.h + i.extra + 'px';
+  }
+  const crecio = Math.max(0, ...items.map((i) => i.baja + i.extra));
+  banda.style.height = Math.max(0, parseFloat(banda.style.height) + crecio - huecos.reduce((s, h) => s + h[1], 0)) + 'px';
+});
+</script>
+</body>
+</html>

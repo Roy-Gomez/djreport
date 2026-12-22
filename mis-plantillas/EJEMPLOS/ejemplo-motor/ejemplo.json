@@ -1,0 +1,267 @@
+{
+  "empresa": {
+    "razon_social": "EMPRESA DE EJEMPLO S.A.C.",
+    "ruc": "20000000001",
+    "direccion": "Av. Ejemplo 123, Lima"
+  },
+  "documento": {
+    "tipo": "PROFORMA",
+    "serie": "P001",
+    "numero": "000123",
+    "fecha_emision": "2026-12-18",
+    "moneda": "PEN"
+  },
+  "cliente": {
+    "razon_social": "CLIENTE DE PRUEBA E.I.R.L.",
+    "tipo_documento": "RUC",
+    "numero_documento": "20999999999"
+  },
+  "items": [
+    {
+      "descripcion": "Laptop Lenovo ThinkPad E14 Gen 6, Core i5-1335U, 16 GB, SSD 512 GB",
+      "cantidad": 2,
+      "precio_unitario": "3150.00",
+      "importe": "6300.00"
+    },
+    {
+      "descripcion": "Monitor HP P24 G5 23.8\" FHD",
+      "cantidad": 3,
+      "precio_unitario": "589.900",
+      "importe": "1769.70"
+    },
+    {
+      "descripcion": "Teclado y mouse inalámbricos Logitech MK270",
+      "cantidad": 5,
+      "precio_unitario": "89.500",
+      "importe": "447.50"
+    },
+    {
+      "descripcion": "Licencia Microsoft Office Hogar y Empresas 2024",
+      "cantidad": 2,
+      "precio_unitario": "1250.000",
+      "importe": "2500.00"
+    },
+    {
+      "descripcion": "Disco SSD Kingston NV2 1 TB NVMe",
+      "cantidad": 4,
+      "precio_unitario": "259.000",
+      "importe": "1036.00"
+    },
+    {
+      "descripcion": "Servicio de instalación y configuración en sitio",
+      "cantidad": 1,
+      "precio_unitario": "350.000",
+      "importe": "350.00"
+    },
+    {
+      "descripcion": "Laptop Lenovo ThinkPad E14 Gen 6, Core i5-1335U, 16 GB, SSD 512 GB",
+      "cantidad": 2,
+      "precio_unitario": "3150.00",
+      "importe": "6300.00"
+    },
+    {
+      "descripcion": "Monitor HP P24 G5 23.8\" FHD",
+      "cantidad": 3,
+      "precio_unitario": "589.900",
+      "importe": "1769.70"
+    },
+    {
+      "descripcion": "Teclado y mouse inalámbricos Logitech MK270",
+      "cantidad": 5,
+      "precio_unitario": "89.500",
+      "importe": "447.50"
+    },
+    {
+      "descripcion": "Licencia Microsoft Office Hogar y Empresas 2024",
+      "cantidad": 2,
+      "precio_unitario": "1250.000",
+      "importe": "2500.00"
+    },
+    {
+      "descripcion": "Disco SSD Kingston NV2 1 TB NVMe",
+      "cantidad": 4,
+      "precio_unitario": "259.000",
+      "importe": "1036.00"
+    },
+    {
+      "descripcion": "Servicio de instalación y configuración en sitio",
+      "cantidad": 1,
+      "precio_unitario": "350.000",
+      "importe": "350.00"
+    },
+    {
+      "descripcion": "Laptop Lenovo ThinkPad E14 Gen 6, Core i5-1335U, 16 GB, SSD 512 GB",
+      "cantidad": 2,
+      "precio_unitario": "3150.00",
+      "importe": "6300.00"
+    },
+    {
+      "descripcion": "Monitor HP P24 G5 23.8\" FHD",
+      "cantidad": 3,
+      "precio_unitario": "589.900",
+      "importe": "1769.70"
+    },
+    {
+      "descripcion": "Teclado y mouse inalámbricos Logitech MK270",
+      "cantidad": 5,
+      "precio_unitario": "89.500",
+      "importe": "447.50"
+    },
+    {
+      "descripcion": "Licencia Microsoft Office Hogar y Empresas 2024",
+      "cantidad": 2,
+      "precio_unitario": "1250.000",
+      "importe": "2500.00"
+    },
+    {
+      "descripcion": "Disco SSD Kingston NV2 1 TB NVMe",
+      "cantidad": 4,
+      "precio_unitario": "259.000",
+      "importe": "1036.00"
+    },
+    {
+      "descripcion": "Servicio de instalación y configuración en sitio",
+      "cantidad": 1,
+      "precio_unitario": "350.000",
+      "importe": "350.00"
+    },
+    {
+      "descripcion": "Laptop Lenovo ThinkPad E14 Gen 6, Core i5-1335U, 16 GB, SSD 512 GB",
+      "cantidad": 2,
+      "precio_unitario": "3150.00",
+      "importe": "6300.00"
+    },
+    {
+      "descripcion": "Monitor HP P24 G5 23.8\" FHD",
+      "cantidad": 3,
+      "precio_unitario": "589.900",
+      "importe": "1769.70"
+    },
+    {
+      "descripcion": "Teclado y mouse inalámbricos Logitech MK270",
+      "cantidad": 5,
+      "precio_unitario": "89.500",
+      "importe": "447.50"
+    },
+    {
+      "descripcion": "Licencia Microsoft Office Hogar y Empresas 2024",
+      "cantidad": 2,
+      "precio_unitario": "1250.000",
+      "importe": "2500.00"
+    },
+    {
+      "descripcion": "Disco SSD Kingston NV2 1 TB NVMe",
+      "cantidad": 4,
+      "precio_unitario": "259.000",
+      "importe": "1036.00"
+    },
+    {
+      "descripcion": "Servicio de instalación y configuración en sitio",
+      "cantidad": 1,
+      "precio_unitario": "350.000",
+      "importe": "350.00"
+    },
+    {
+      "descripcion": "Laptop Lenovo ThinkPad E14 Gen 6, Core i5-1335U, 16 GB, SSD 512 GB",
+      "cantidad": 2,
+      "precio_unitario": "3150.00",
+      "importe": "6300.00"
+    },
+    {
+      "descripcion": "Monitor HP P24 G5 23.8\" FHD",
+      "cantidad": 3,
+      "precio_unitario": "589.900",
+      "importe": "1769.70"
+    },
+    {
+      "descripcion": "Teclado y mouse inalámbricos Logitech MK270",
+      "cantidad": 5,
+      "precio_unitario": "89.500",
+      "importe": "447.50"
+    },
+    {
+      "descripcion": "Licencia Microsoft Office Hogar y Empresas 2024",
+      "cantidad": 2,
+      "precio_unitario": "1250.000",
+      "importe": "2500.00"
+    },
+    {
+      "descripcion": "Disco SSD Kingston NV2 1 TB NVMe",
+      "cantidad": 4,
+      "precio_unitario": "259.000",
+      "importe": "1036.00"
+    },
+    {
+      "descripcion": "Servicio de instalación y configuración en sitio",
+      "cantidad": 1,
+      "precio_unitario": "350.000",
+      "importe": "350.00"
+    },
+    {
+      "descripcion": "Laptop Lenovo ThinkPad E14 Gen 6, Core i5-1335U, 16 GB, SSD 512 GB",
+      "cantidad": 2,
+      "precio_unitario": "3150.00",
+      "importe": "6300.00"
+    },
+    {
+      "descripcion": "Monitor HP P24 G5 23.8\" FHD",
+      "cantidad": 3,
+      "precio_unitario": "589.900",
+      "importe": "1769.70"
+    },
+    {
+      "descripcion": "Teclado y mouse inalámbricos Logitech MK270",
+      "cantidad": 5,
+      "precio_unitario": "89.500",
+      "importe": "447.50"
+    },
+    {
+      "descripcion": "Licencia Microsoft Office Hogar y Empresas 2024",
+      "cantidad": 2,
+      "precio_unitario": "1250.000",
+      "importe": "2500.00"
+    },
+    {
+      "descripcion": "Disco SSD Kingston NV2 1 TB NVMe",
+      "cantidad": 4,
+      "precio_unitario": "259.000",
+      "importe": "1036.00"
+    },
+    {
+      "descripcion": "Servicio de instalación y configuración en sitio",
+      "cantidad": 1,
+      "precio_unitario": "350.000",
+      "importe": "350.00"
+    },
+    {
+      "descripcion": "Laptop Lenovo ThinkPad E14 Gen 6, Core i5-1335U, 16 GB, SSD 512 GB",
+      "cantidad": 2,
+      "precio_unitario": "3150.00",
+      "importe": "6300.00"
+    },
+    {
+      "descripcion": "Monitor HP P24 G5 23.8\" FHD",
+      "cantidad": 3,
+      "precio_unitario": "589.900",
+      "importe": "1769.70"
+    },
+    {
+      "descripcion": "Teclado y mouse inalámbricos Logitech MK270",
+      "cantidad": 5,
+      "precio_unitario": "89.500",
+      "importe": "447.50"
+    },
+    {
+      "descripcion": "Licencia Microsoft Office Hogar y Empresas 2024",
+      "cantidad": 2,
+      "precio_unitario": "1250.000",
+      "importe": "2500.00"
+    }
+  ],
+  "totales": {
+    "gravada": "72403.73",
+    "igv": "13032.67",
+    "total": "85436.40"
+  },
+  "observaciones": "Validez de la oferta: 7 días.<br>Precios incluyen IGV.\nCuenta BCP soles: 000-0000000-0-00 <a>no es HTML</a>"
+}

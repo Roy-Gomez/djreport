@@ -1,0 +1,27 @@
+{
+  "conexion": "BI COMPUSUR",
+  "modo": "sql",
+  "consultas": [
+    {
+      "sql": "SELECT\n  g.id,\n  g.tipo_guia,\n  g.serie || '-' || lpad(g.numero::text, 6, '0')                         AS serie_numero,\n  to_char(g.fecha_emision, 'DD/MM/YYYY')                                  AS fecha_emision,\n  to_char(g.fecha_inicio_traslado, 'DD/MM/YYYY')                          AS fecha_inicio,\n  to_char(g.fecha_entrega_transportista, 'DD/MM/YYYY')                    AS fecha_entrega,\n  CASE g.motivo_traslado\n    WHEN '01' THEN 'VENTA'\n    WHEN '14' THEN 'VENTA SUJETA A CONFIRMACIÓN DEL COMPRADOR'\n    WHEN '02' THEN 'COMPRA'\n    WHEN '03' THEN 'VENTA CON ENTREGA A TERCEROS'\n    WHEN '04' THEN 'TRASLADO ENTRE ESTABLECIMIENTOS DE LA MISMA EMPRESA'\n    WHEN '05' THEN 'CONSIGNACIÓN'\n    WHEN '06' THEN 'DEVOLUCIÓN'\n    WHEN '07' THEN 'RECOJO DE BIENES TRANSFORMADOS'\n    WHEN '08' THEN 'IMPORTACIÓN'\n    WHEN '09' THEN 'EXPORTACIÓN'\n    WHEN '13' THEN 'OTROS' || COALESCE(' - ' || NULLIF(g.motivo_traslado_otros_descripcion, ''), '')\n    WHEN '17' THEN 'TRASLADO DE BIENES PARA TRANSFORMACIÓN'\n    WHEN '18' THEN 'TRASLADO EMISOR ITINERANTE CP'\n    ELSE g.motivo_traslado\n  END                                                                     AS motivo,\n  g.tipo_transporte,\n  CASE g.tipo_transporte WHEN '02' THEN 'TRANSPORTE PRIVADO' ELSE 'TRANSPORTE PÚBLICO' END AS modalidad,\n  regexp_replace(regexp_replace(g.peso_bruto_total::text, '0+$', ''), '\\.$', '.0') AS peso,\n  g.peso_bruto_unidad_medida                                              AS unidad_peso,\n  g.numero_bultos                                                         AS bultos,\n  CASE g.destinatario_tipo_documento WHEN '6' THEN 'RUC' WHEN '1' THEN 'DNI' WHEN '4' THEN 'C.E.' WHEN '7' THEN 'PASAPORTE' ELSE 'DOC.' END AS dest_tipo_doc,\n  g.destinatario_numero_documento                                         AS dest_numero,\n  g.destinatario_denominacion                                             AS dest_nombre,\n  CASE g.remitente_tipo_documento WHEN '6' THEN 'RUC' WHEN '1' THEN 'DNI' WHEN '4' THEN 'C.E.' WHEN '7' THEN 'PASAPORTE' ELSE 'DOC.' END AS rem_tipo_doc,\n  COALESCE(g.remitente_numero_documento, '')                              AS rem_numero,\n  COALESCE(g.remitente_denominacion, '')                                  AS rem_nombre,\n  COALESCE(NULLIF(g.transportista_numero_documento, ''), t.ruc, '')       AS transp_ruc,\n  COALESCE(NULLIF(g.transportista_denominacion, ''), t.razon_social, '')  AS transp_nombre,\n  COALESCE(g.transportista_placa_numero, '')                              AS placa,\n  COALESCE(g.tuc_vehiculo_principal, '')                                  AS tuc,\n  COALESCE(g.conductor_numero_documento, '')                              AS cond_doc,\n  btrim(COALESCE(g.conductor_nombre, '') || ' ' || COALESCE(g.conductor_apellidos, '')) AS cond_nombre,\n  COALESCE(g.conductor_numero_licencia, '')                               AS cond_licencia,\n  g.punto_partida_ubigeo                                                  AS partida_ubigeo,\n  g.punto_partida_direccion                                               AS partida_dir,\n  g.punto_llegada_ubigeo                                                  AS llegada_ubigeo,\n  g.punto_llegada_direccion                                               AS llegada_dir,\n  COALESCE(g.observaciones, '')                                           AS observaciones,\n  COALESCE(g.cadena_para_codigo_qr, '')                                   AS qr,\n  COALESCE(g.enlace, '')                                                  AS enlace,\n  e.ruc                                                                   AS empresa_ruc,\n  e.razon_social                                                          AS empresa_nombre,\n  e.direccion_fiscal                                                      AS empresa_direccion,\n  upper(e.distrito || ' - ' || e.provincia || ' - ' || e.departamento)    AS empresa_ubicacion,\n  COALESCE(e.logo, '')                                                    AS empresa_logo,\n  i.orden_linea                                                           AS item_nro,\n  COALESCE(i.codigo, '')                                                  AS item_cod,\n  i.descripcion                                                           AS item_desc,\n  i.unidad_de_medida                                                      AS item_um,\n  regexp_replace(i.cantidad::text, '\\.?0+$', '')                          AS item_cant\nFROM facturacion_guias_remision g\nJOIN empresas e                    ON e.id = g.empresa_id\nLEFT JOIN empresas_transporte t    ON t.id = g.transportista_id\nLEFT JOIN facturacion_items_guia_remision i ON i.guia_id = g.id\nWHERE g.id = $P{ID_GUIA}\nORDER BY i.orden_linea",
+      "lista": "filas"
+    }
+  ],
+  "parametros": {
+    "ID_GUIA": {
+      "tipo": "numero",
+      "valor": "804",
+      "declarado": true
+    },
+    "MEDIA_ROOT": {
+      "tipo": "texto",
+      "valor": "C:/DAAA/bi-compusur/BACKEND/media/",
+      "declarado": true
+    },
+    "RESOLUCION_INTENDENCIA": {
+      "tipo": "texto",
+      "valor": "034-005-0005315",
+      "declarado": true
+    }
+  }
+}

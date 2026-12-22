@@ -2,15 +2,18 @@
 
 import argparse
 import json
+import os
 import shutil
 import sys
 import threading
 import webbrowser
 from pathlib import Path
 
-from . import __version__, motor, registro
+from . import __version__, motor, recarga, registro
 from .errores import ErrorDocumento
+from .estudio import conexiones, jaspersoft
 from .estudio.servidor import PUERTO_POR_DEFECTO, crear_servidor
+from .fuente import datos_de_bd
 
 
 def _argumentos():
@@ -23,6 +26,7 @@ def _argumentos():
     inicio.add_argument('--puerto', type=int, default=PUERTO_POR_DEFECTO,
                         help=f'Puerto local (por defecto {PUERTO_POR_DEFECTO}).')
     inicio.add_argument('--plantillas', help='Carpeta de plantillas (por defecto DJREPORT_PLANTILLAS o las de ejemplo).')
+    inicio.add_argument('--sin-recarga', action='store_true', help='No reiniciar solo cuando cambia el código.')
     inicio.add_argument('--open', action='store_true', help='Abre el navegador al estar listo.')
 
     generar = comandos.add_parser('generar', help='Genera un documento desde una plantilla.')
@@ -33,6 +37,17 @@ def _argumentos():
 
     listar = comandos.add_parser('plantillas', help='Lista las plantillas disponibles.')
     listar.add_argument('--plantillas', help='Carpeta de plantillas.')
+
+    generar.add_argument('--formato', choices=['pdf', 'docx', 'xlsx'],
+                         help='Exporta a Word o Excel (por defecto, según la extensión de -o).')
+    generar.add_argument('--bd', action='store_true', help='Lee los datos de la base (fuente.json de la plantilla).')
+    generar.add_argument('-p', '--parametro', action='append', default=[], metavar='NOMBRE=VALOR',
+                         help='Parámetro de la consulta (implica --bd).')
+    generar.add_argument('--conexion', help='Usa otra conexión guardada (implica --bd).')
+
+    bases = comandos.add_parser('conexiones', help='Lista las conexiones guardadas.')
+    bases.add_argument('--importar-jasper', nargs='?', const='', metavar='WORKSPACE',
+                       help='Trae las de Jaspersoft Studio (la contraseña se lee de allí al conectar).')
 
     nueva = comandos.add_parser('nueva', help='Crea una carpeta de plantillas con la de ejemplo.')
     nueva.add_argument('carpeta', help='Carpeta que se crea (no debe existir con contenido).')
@@ -46,6 +61,9 @@ def _raiz(argumentos):
 
 
 def _iniciar(argumentos):
+    hijo = os.environ.get(recarga.MARCA_HIJO)
+    if not argumentos.sin_recarga and not hijo:
+        return recarga.supervisar(sys.argv[1:])
     raiz = _raiz(argumentos)
     try:
         servidor = crear_servidor(argumentos.puerto, raiz=raiz)
@@ -55,7 +73,8 @@ def _iniciar(argumentos):
         return 1
     direccion = f'http://localhost:{servidor.puerto}'
     print(f'DJreport {__version__} en {direccion}  (Ctrl+C para salir)\nPlantillas: {raiz}')
-    if argumentos.open:
+    cambiado = None if argumentos.sin_recarga else recarga.vigilar(servidor)
+    if argumentos.open and hijo != 'reinicio':
         threading.Timer(0.5, webbrowser.open, args=(direccion,)).start()
     try:
         servidor.serve_forever()
@@ -63,20 +82,31 @@ def _iniciar(argumentos):
         print('Estudio detenido.')
     finally:
         servidor.server_close()
-    return 0
+    return recarga.REINICIAR if cambiado and cambiado.is_set() else 0
 
 
 def _generar(argumentos):
     raiz = _raiz(argumentos)
     plantilla = registro.obtener(argumentos.codigo, raiz)
-    if argumentos.datos:
+    if argumentos.bd or argumentos.parametro or argumentos.conexion:
+        if argumentos.datos:
+            raise ErrorDocumento('Usa --datos o la base de datos, no ambos.')
+        if any('=' not in p for p in argumentos.parametro):
+            raise ErrorDocumento('Escribe cada parámetro como NOMBRE=VALOR.')
+        parametros = dict(p.split('=', 1) for p in argumentos.parametro)
+        datos = datos_de_bd(argumentos.codigo, parametros, argumentos.conexion, raiz=raiz)
+    elif argumentos.datos:
         try:
             datos = json.loads(Path(argumentos.datos).read_text(encoding='utf-8-sig'))
         except (OSError, json.JSONDecodeError) as exc:
             raise ErrorDocumento(f'No se pudo leer {argumentos.datos}: {exc}') from exc
     else:
         datos = plantilla.leer_ejemplo()
-    documento = motor.generar(argumentos.codigo, datos, raiz)
+    formato = argumentos.formato
+    if not formato and argumentos.salida:
+        sufijo = Path(argumentos.salida).suffix.lower().lstrip('.')
+        formato = sufijo if sufijo in ('pdf', 'docx', 'xlsx') else None
+    documento = motor.generar(argumentos.codigo, datos, raiz, formato=formato)
     salida = Path(argumentos.salida or documento.nombre_archivo)
     salida.write_bytes(documento.contenido)
     print(f'{salida}  ({len(documento.contenido):,} bytes, {documento.mime})')
@@ -92,6 +122,18 @@ def _plantillas(argumentos):
     return 0
 
 
+def _conexiones(argumentos):
+    if argumentos.importar_jasper is not None:
+        resultado = jaspersoft.importar(argumentos.importar_jasper or None)
+        for nombre in resultado['importadas']:
+            print(f'Importada: {nombre}')
+        for omitida in resultado['omitidas']:
+            print(f'Omitida: {omitida["nombre"]} ({omitida["motivo"]})')
+    for nombre in conexiones.nombres():
+        print(f'  {nombre}')
+    return 0
+
+
 def _nueva(argumentos):
     destino = Path(argumentos.carpeta)
     if destino.exists() and any(destino.iterdir()):
@@ -104,7 +146,7 @@ def _nueva(argumentos):
 
 def principal():
     argumentos = _argumentos()
-    acciones = {'start': _iniciar, 'generar': _generar, 'plantillas': _plantillas, 'nueva': _nueva}
+    acciones = {'start': _iniciar, 'generar': _generar, 'plantillas': _plantillas, 'conexiones': _conexiones, 'nueva': _nueva}
     try:
         return acciones[argumentos.comando](argumentos)
     except ErrorDocumento as exc:

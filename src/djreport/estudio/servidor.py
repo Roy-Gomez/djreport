@@ -59,9 +59,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlparse
 
-from .. import motor, registro
+from .. import diseno, jasper, motor, recarga, registro
 from ..errores import ErrorDocumento, ErrorPlantilla
-from . import conexiones
+from ..fuente import datos_de_bd
+from . import conexiones, jaspersoft
 from .previa import recurso_excel, recursos_excel
 
 logger = logging.getLogger(__name__)
@@ -146,7 +147,10 @@ class ManejadorEstudio(BaseHTTPRequestHandler):
         self._atender({
             '/': self._pagina,
             '/data-join.png': self._icono,
-            '/conexiones.js': self._script_conexiones,
+            '/conexiones.js': self._estatico,
+            '/consulta.js': self._estatico,
+            '/disenador.js': self._estatico,
+            '/disenador.css': self._estatico,
             '/api/arbol': self._arbol,
             '/api/archivo': self._archivo,
             '/api/recurso': self._recurso,
@@ -164,9 +168,12 @@ class ManejadorEstudio(BaseHTTPRequestHandler):
     def do_POST(self):  # noqa: N802
         self._atender({
             '/api/conexiones': self._conexiones,
+            '/api/diseno/codigo': self._codigo_diseno,
+            '/api/desvincular': self._desvincular,
             '/api/ejecutar': self._ejecutar,
             '/api/guardar': self._guardar,
             '/api/plantillas': self._crear_plantilla,
+            '/api/importar-jrxml': self._importar_jrxml,
             '/api/archivos': self._crear_archivo,
             '/api/subir': self._subir,
         }, escritura=True)
@@ -219,8 +226,10 @@ class ManejadorEstudio(BaseHTTPRequestHandler):
 
     # ── Lectura ─────────────────────────────────────────────────────────
 
-    def _script_conexiones(self):
-        self._enviar((CARPETA_ESTATICA / 'conexiones.js').read_bytes(), 'text/javascript; charset=utf-8')
+    def _estatico(self):
+        nombre = urlparse(self.path).path.lstrip('/')
+        tipo = 'text/css' if nombre.endswith('.css') else 'text/javascript'
+        self._enviar((CARPETA_ESTATICA / nombre).read_bytes(), tipo + '; charset=utf-8')
 
     def _icono(self):
         self._enviar((CARPETA_ESTATICA / 'data-join.png').read_bytes(), 'image/png')
@@ -242,6 +251,7 @@ class ManejadorEstudio(BaseHTTPRequestHandler):
                 'recurso': plantilla.recurso,
                 'descripcion': plantilla.descripcion,
                 'archivo_principal': plantilla.archivo_principal,
+                'diseno': (plantilla.carpeta / diseno.ARCHIVO_DISENO).is_file(),
                 'tiene_reales': bool(plantilla.datos_reales.get('listar') and plantilla.datos_reales.get('obtener')),
                 'archivos': _archivos_de(plantilla),
             })
@@ -320,7 +330,9 @@ class ManejadorEstudio(BaseHTTPRequestHandler):
         huella = _huella(raiz)
         ultimo_latido = time.monotonic()
         try:
-            self.wfile.write(b'event: listo\ndata: {}\n\n')
+            # La página recarga si al reconectar encuentra otra versión del código.
+            listo = json.dumps({'version': recarga.VERSION})
+            self.wfile.write(f'retry: 1000\nevent: listo\ndata: {listo}\n\n'.encode('utf-8'))
             self.wfile.flush()
             while True:
                 time.sleep(INTERVALO_VIGILANCIA)
@@ -343,15 +355,17 @@ class ManejadorEstudio(BaseHTTPRequestHandler):
     # ── Escritura ───────────────────────────────────────────────────────
 
     def _fuente(self, fuente):
+        """La fuente tal como la pidió el navegador, más el perfil de su sesión si abrió una con «conectar»."""
         if not isinstance(fuente, dict):
             raise ErrorSolicitud('Selecciona una fuente de datos.')
-        if fuente.get('conexion') != 'postgresql':
+        fuente = {k: v for k, v in fuente.items() if k != '_perfil'}  # solo el servidor lo pone
+        if 'sesion' not in fuente:
             return fuente
         with self.server.cerrojo_sesiones:
-            sesion = self.server.sesiones.get(str(fuente.get('sesion', '')))
+            sesion = self.server.sesiones.get(str(fuente['sesion']))
             if not sesion or sesion[0] <= time.monotonic():
-                raise ErrorSolicitud('La conexión caducó. Vuelve a conectar con PostgreSQL.')
-            return {**fuente, **sesion[1]}
+                raise ErrorSolicitud('La conexión caducó. Vuelve a conectar.')
+            return {**fuente, '_perfil': sesion[1]}
 
     def _conexiones(self):
         cuerpo = self._leer_json()
@@ -360,11 +374,26 @@ class ManejadorEstudio(BaseHTTPRequestHandler):
         if accion == 'catalogo':
             self._json(conexiones.catalogo(codigo, self.server.fuentes))
             return
-        if accion == 'conectar':
-            perfil = cuerpo.get('fuente')
-            if not isinstance(perfil, dict) or perfil.get('conexion') != 'postgresql':
-                raise ErrorSolicitud('Elige PostgreSQL local.')
-            tablas = conexiones.consultar(codigo, perfil, 'tablas', self.server.fuentes)
+        if accion == 'perfil_guardar':
+            self._json(conexiones.guardar_perfil(cuerpo.get('perfil')))
+            return
+        if accion == 'perfil_importar_jasper':
+            self._json(jaspersoft.importar())
+            return
+        if accion == 'perfil_borrar':
+            conexiones.borrar_perfil(str(cuerpo.get('nombre', '')))
+            self._json({'ok': True})
+            return
+        if accion in ('probar', 'conectar'):
+            fuente = cuerpo.get('fuente')
+            if not isinstance(fuente, dict):
+                raise ErrorSolicitud('Elige una conexión.')
+            fuente = {k: v for k, v in fuente.items() if k not in ('_perfil', 'sesion')}
+            if accion == 'probar':
+                self._json(conexiones.probar(fuente))
+                return
+            perfil = conexiones.resolver_perfil(fuente)
+            tablas = conexiones.consultar(codigo, {'_perfil': perfil}, 'tablas', self.server.fuentes)
             sesion = secrets.token_urlsafe(32)
             with self.server.cerrojo_sesiones:
                 if len(self.server.sesiones) >= 16:
@@ -372,9 +401,36 @@ class ManejadorEstudio(BaseHTTPRequestHandler):
                 self.server.sesiones[sesion] = (time.monotonic() + 1800, perfil)
             self._json({'sesion': sesion, 'tablas': tablas})
             return
-        if accion not in ('listar', 'tablas', 'columnas', 'datos'):
+        if accion not in ('listar', 'tablas', 'columnas', 'esquema', 'consulta', 'datos'):
             raise ErrorSolicitud('Acción de conexión desconocida.')
         self._json(conexiones.consultar(codigo, self._fuente(cuerpo.get('fuente')), accion, self.server.fuentes))
+
+    def _codigo_diseno(self):
+        """El HTML Jinja2 que sale de un diseño (para la pestaña «Código» del diseñador)."""
+        cuerpo = self._leer_json()
+        plantilla = registro.obtener(cuerpo.get('codigo', ''), self.server.raiz)
+        generados = diseno.archivos_generados(
+            cuerpo.get('diseno', ''), self._texto_configuracion(plantilla, cuerpo))
+        self._json({'archivos': {k: v for k, v in generados.items() if v is not None}})
+
+    def _desvincular(self):
+        """Quita `diseno.json` (la plantilla queda con el HTML generado) o `fuente.json` (vuelve a los datos de muestra)."""
+        cuerpo = self._leer_json()
+        plantilla = registro.obtener(cuerpo.get('codigo', ''), self.server.raiz)
+        nombre = cuerpo.get('nombre', diseno.ARCHIVO_DISENO)
+        if nombre not in (diseno.ARCHIVO_DISENO, 'fuente.json'):
+            raise ErrorSolicitud('Solo se pueden quitar diseno.json y fuente.json.')
+        ruta = plantilla.carpeta / nombre
+        if not ruta.is_file():
+            raise ErrorSolicitud(f'Esta plantilla no tiene {nombre}.')
+        ruta.unlink()
+        self._json({'ok': True})
+
+    def _texto_configuracion(self, plantilla, cuerpo):
+        texto = cuerpo.get('configuracion')
+        if isinstance(texto, str) and texto.strip():
+            return texto
+        return (plantilla.carpeta / registro.ARCHIVO_CONFIGURACION).read_text(encoding='utf-8')
 
     def _ejecutar(self):
         cuerpo = self._leer_json()
@@ -387,6 +443,10 @@ class ManejadorEstudio(BaseHTTPRequestHandler):
             self._validar_nombre(nombre)
         if 'fuente' in cuerpo:
             datos = conexiones.consultar(codigo, self._fuente(cuerpo['fuente']), fuentes=self.server.fuentes)
+        elif 'parametros' in cuerpo or 'conexion' in cuerpo:  # clientes externos (Java, etc.): usa fuente.json
+            if not isinstance(cuerpo.get('parametros') or {}, dict):
+                raise ErrorSolicitud('parametros debe ser {nombre: valor}.')
+            datos = datos_de_bd(codigo, cuerpo.get('parametros'), cuerpo.get('conexion'), raiz=self.server.raiz)
         else:
             datos = self._datos_de(plantilla, cuerpo.get('id'), cambios)
         inicio = time.perf_counter()
@@ -396,7 +456,7 @@ class ManejadorEstudio(BaseHTTPRequestHandler):
                 'X-Milisegundos': str(round((time.perf_counter() - inicio) * 1000)),
             })
             return
-        documento = motor.generar(codigo, datos, self.server.raiz, cambios)
+        documento = motor.generar(codigo, datos, self.server.raiz, cambios, cuerpo.get('formato'))
         self._enviar(documento.contenido, documento.mime, {
             'Content-Disposition': f"inline; filename*=UTF-8''{quote(documento.nombre_archivo)}",
             'X-Nombre-Archivo': quote(documento.nombre_archivo),
@@ -419,6 +479,17 @@ class ManejadorEstudio(BaseHTTPRequestHandler):
             if ruta.suffix.lower() == '.json':
                 _validar_json(nombre, texto)
             rutas[ruta] = texto
+        if 'fuente.json' in archivos:
+            _validar_fuente_guardada(archivos['fuente.json'])
+        if diseno.ARCHIVO_DISENO in archivos:
+            # El HTML y el pie son un producto del diseño: se escriben juntos para que `generar()` los encuentre.
+            generados = diseno.archivos_generados(
+                archivos[diseno.ARCHIVO_DISENO], self._texto_configuracion(plantilla, {
+                    'configuracion': archivos.get(registro.ARCHIVO_CONFIGURACION)}))
+            for nombre, texto in generados.items():
+                if texto is not None:
+                    archivos[nombre] = texto
+                    rutas[self._ruta_archivo(nombre, plantilla=plantilla)] = texto
         if registro.ARCHIVO_CONFIGURACION in archivos:
             registro.leer(plantilla.carpeta, archivos[registro.ARCHIVO_CONFIGURACION])
         for ruta, texto in rutas.items():
@@ -437,7 +508,7 @@ class ManejadorEstudio(BaseHTTPRequestHandler):
         if codigo in registro.plantillas(self.server.raiz):
             raise ErrorSolicitud(f'Ya existe la plantilla «{codigo}».', HTTPStatus.CONFLICT)
         tipo = cuerpo.get('tipo', 'jinja2')
-        if tipo not in ('jinja2', 'handlebars', 'xlsx', 'docx'):
+        if tipo not in ('jinja2', 'handlebars', 'xlsx', 'docx', 'diseno'):
             raise ErrorSolicitud('Elige un tipo de plantilla válido.')
         origen = None
         if tipo == 'docx':
@@ -456,7 +527,7 @@ class ManejadorEstudio(BaseHTTPRequestHandler):
         principal = 'plantilla.html.j2'
         contenido = PLANTILLA_BASE
         ejemplo = {'titulo': codigo}
-        if tipo != 'jinja2':
+        if tipo not in ('jinja2', 'diseno'):
             principal = 'content.handlebars'
             configuracion['motor'] = 'handlebars'
             configuracion['muestra'] = codigo + '-data'
@@ -473,12 +544,57 @@ class ManejadorEstudio(BaseHTTPRequestHandler):
             contenido = (origen.carpeta / principal).read_text(encoding='utf8')
         elif tipo == 'xlsx':
             contenido = '<table><tr><td>{{titulo}}</td></tr></table>'
+        elif tipo == 'diseno':
+            modelo = diseno.diseno_ejemplo(codigo)
+            ejemplo = diseno.datos_ejemplo(codigo)
+            generados = diseno.archivos_generados(modelo, json.dumps(configuracion))
+            configuracion = json.loads(generados.pop(registro.ARCHIVO_CONFIGURACION, json.dumps(configuracion)))
+            contenido = generados[diseno.ARCHIVO_PLANTILLA]
+            (carpeta / diseno.ARCHIVO_DISENO).write_text(
+                json.dumps(modelo, ensure_ascii=False, indent=2) + '\n', encoding='utf-8', newline='')
+            if generados.get(diseno.ARCHIVO_PIE):
+                (carpeta / diseno.ARCHIVO_PIE).write_text(generados[diseno.ARCHIVO_PIE], encoding='utf-8', newline='')
         (carpeta / principal).write_text(contenido, encoding='utf-8', newline='')
         (carpeta / registro.ARCHIVO_EJEMPLO).write_text(
             json.dumps(ejemplo, ensure_ascii=False, indent=2) + '\n', encoding='utf-8', newline='')
         (carpeta / registro.ARCHIVO_CONFIGURACION).write_text(
             json.dumps(configuracion, ensure_ascii=False, indent=2) + '\n', encoding='utf-8', newline='')
         self._json({'area': area, 'codigo': codigo}, HTTPStatus.CREATED)
+
+    def _importar_jrxml(self):
+        cuerpo = self._leer_json()
+        area = str(cuerpo.get('area', '')).strip().upper()
+        codigo = str(cuerpo.get('codigo', '')).strip().lower()
+        if not _AREA.match(area):
+            raise ErrorSolicitud('Área: mayúsculas, números y guion bajo (p. ej. FACTURA).')
+        if not _CODIGO.match(codigo):
+            raise ErrorSolicitud('Código: minúsculas, números y guiones (p. ej. guia-remision).')
+        if codigo in registro.plantillas(self.server.raiz):
+            raise ErrorSolicitud(f'Ya existe la plantilla «{codigo}».', HTTPStatus.CONFLICT)
+        resultado = jasper.importar(str(cuerpo.get('jrxml', '')))
+        configuracion = {
+            'receta': 'pdf', 'descripcion': f'Importado de {resultado["nombre"]}.jrxml', 'nombre_archivo': f'{codigo}.pdf',
+            'pdf': resultado['configuracion']['pdf'],
+        }
+        generados = diseno.archivos_generados(resultado['diseno'], json.dumps(configuracion))
+        configuracion = json.loads(generados.pop(registro.ARCHIVO_CONFIGURACION, json.dumps(configuracion)))
+        archivos = {
+            diseno.ARCHIVO_DISENO: json.dumps(resultado['diseno'], ensure_ascii=False, indent=2) + '\n',
+            registro.ARCHIVO_EJEMPLO: json.dumps(resultado['ejemplo'], ensure_ascii=False, indent=2) + '\n',
+            registro.ARCHIVO_CONFIGURACION: json.dumps(configuracion, ensure_ascii=False, indent=2) + '\n',
+            diseno.ARCHIVO_PLANTILLA: generados[diseno.ARCHIVO_PLANTILLA],
+        }
+        if generados.get(diseno.ARCHIVO_PIE):
+            archivos[diseno.ARCHIVO_PIE] = generados[diseno.ARCHIVO_PIE]
+        if resultado['fuente']:
+            texto_fuente = json.dumps(resultado['fuente'], ensure_ascii=False, indent=2) + '\n'
+            _validar_fuente_guardada(texto_fuente)
+            archivos['fuente.json'] = texto_fuente
+        carpeta = self.server.raiz / area / codigo
+        carpeta.mkdir(parents=True, exist_ok=False)
+        for nombre, texto in archivos.items():
+            (carpeta / nombre).write_text(texto, encoding='utf-8', newline='')
+        self._json({'area': area, 'codigo': codigo, 'advertencias': resultado['advertencias']}, HTTPStatus.CREATED)
 
     def _crear_archivo(self):
         cuerpo = self._leer_json()
@@ -569,6 +685,13 @@ def _validar_json(nombre, texto):
         return json.loads(texto)
     except json.JSONDecodeError as exc:
         raise ErrorDocumento(f'{nombre} no es JSON válido (línea {exc.lineno}, columna {exc.colno}): {exc.msg}.') from exc
+
+
+def _validar_fuente_guardada(texto):
+    """`fuente.json` viaja con la plantilla (y con git): nunca debe llevar contraseñas ni sesiones."""
+    datos = _validar_json('fuente.json', texto)
+    if not isinstance(datos, dict) or {'clave', 'sesion', '_perfil', 'perfil'} & set(datos):
+        raise ErrorDocumento('fuente.json guarda la conexión por nombre; no puede llevar contraseña ni sesión.')
 
 
 def _archivos_de(plantilla):

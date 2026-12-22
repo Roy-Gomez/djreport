@@ -19,7 +19,7 @@ from pathlib import Path
 import jinja2
 from jinja2.sandbox import SandboxedEnvironment
 
-from . import filtros, registro
+from . import diseno, filtros, registro
 from .errores import ErrorDocumento, ErrorPlantilla
 from .recetas import pdf as receta_pdf
 
@@ -118,7 +118,7 @@ def renderizar(plantilla, archivo, datos, cambios=None):
 
 def renderizar_html(codigo, datos, raiz=None, cambios=None):
     """El HTML de una plantilla de receta pdf, sin imprimir (para depurar y para el estudio)."""
-    plantilla = _plantilla(codigo, raiz, cambios)
+    plantilla, cambios = _preparar(codigo, raiz, cambios)
     if plantilla.motor == 'handlebars':
         from .recetas.handlebars import html
         if plantilla.receta == 'docx':
@@ -143,15 +143,23 @@ def nombre_archivo(plantilla, datos):
     return nombre if nombre.lower().endswith(sufijo) else f'{nombre}{sufijo}'
 
 
-def generar(codigo, datos=None, raiz=None, cambios=None):
+def generar(codigo, datos=None, raiz=None, cambios=None, formato=None):
     """Genera el documento de la plantilla `codigo` con `datos` (dict serializable).
 
     `cambios` ({archivo: texto}) es solo para el estudio: ejecuta con lo editado
     sin guardarlo, incluida `configuracion.json`.
+    `formato` ('docx' o 'xlsx') exporta a Word o Excel un reporte de receta pdf.
     """
-    plantilla = _plantilla(codigo, raiz, cambios)
+    plantilla, cambios = _preparar(codigo, raiz, cambios)
     datos = datos or {}
     cambios = _solo_plantillas(cambios)
+    if formato and formato != plantilla.extension:
+        if plantilla.receta != 'pdf':
+            raise ErrorDocumento(f'{codigo} genera {plantilla.extension}: solo los reportes PDF se exportan a otros formatos.')
+        from .exportar import FORMATOS, exportar
+        contenido = exportar(renderizar_html(codigo, datos, raiz, cambios), formato, plantilla.opciones)
+        nombre = str(Path(nombre_archivo(plantilla, datos)).with_suffix('.' + formato))
+        return Documento(contenido=contenido, mime=FORMATOS[formato], nombre_archivo=nombre)
     if plantilla.receta == 'docx':
         from .recetas.word import generar_word
         contenido = generar_word(plantilla, datos, cambios)
@@ -163,6 +171,15 @@ def generar(codigo, datos=None, raiz=None, cambios=None):
     else:  # pragma: no cover — registro ya rechaza recetas desconocidas
         raise ErrorDocumento(f'Receta «{plantilla.receta}» sin implementar.')
     return Documento(contenido=contenido, mime=plantilla.mime, nombre_archivo=nombre_archivo(plantilla, datos))
+
+
+def generar_desde_bd(codigo, parametros=None, conexion=None, clave=None, raiz=None, formato=None):
+    """`generar` con los datos de la base: las consultas de `fuente.json` y sus parámetros.
+
+        generar_desde_bd('guia-remision', {'ID_GUIA': 804})
+    """
+    from .fuente import datos_de_bd
+    return generar(codigo, datos_de_bd(codigo, parametros, conexion, clave, raiz), raiz, formato=formato)
 
 
 def generar_pdf_desde_html(html, nombre_archivo='documento.pdf', **opciones):
@@ -183,11 +200,22 @@ def _plantilla(codigo, raiz, cambios):
     return plantilla
 
 
+def _preparar(codigo, raiz, cambios):
+    """La plantilla y los cambios listos para renderizar: un `diseno.json` se traduce a HTML aquí mismo."""
+    plantilla = _plantilla(codigo, raiz, cambios)
+    if plantilla.receta == 'pdf' and plantilla.motor == 'jinja2':
+        completos = diseno.con_diseno(plantilla.carpeta, cambios)
+        if completos != cambios:
+            cambios = completos
+            plantilla = _plantilla(codigo, raiz, cambios)
+    return plantilla, cambios
+
+
 def _solo_plantillas(cambios):
-    """Los cambios que Jinja2 puede leer (sin configuracion.json ni ejemplo.json, que son datos)."""
+    """Los cambios que Jinja2 puede leer (sin configuracion.json, ejemplo.json, diseno.json ni fuente.json, que son datos)."""
     if not cambios:
         return None
-    excluidos = {registro.ARCHIVO_CONFIGURACION, registro.ARCHIVO_EJEMPLO}
+    excluidos = {registro.ARCHIVO_CONFIGURACION, registro.ARCHIVO_EJEMPLO, 'diseno.json', 'fuente.json'}
     return {nombre: texto for nombre, texto in cambios.items() if nombre not in excluidos} or None
 
 

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="46" viewBox="0 0 160 46">
+  <rect x="0" y="3" width="40" height="40" rx="8" fill="#1d4ed8"/>
+  <path d="M11 32 L20 13 L29 32 Z" fill="#ffffff"/>
+  <text x="50" y="30" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="bold" fill="#1e3a8a">EMPRESA</text>
+</svg>

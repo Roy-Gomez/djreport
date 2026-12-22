@@ -21,6 +21,7 @@ dependencies = [
     "jinja2>=3.1",
     "openpyxl>=3.1",
     "Pillow>=10",
+    "segno>=1.5",
     "lxml>=5",
     "playwright>=1.40",
     "tzdata; platform_system == 'Windows'",
@@ -28,6 +29,7 @@ dependencies = [
 
 [project.optional-dependencies]
 postgres = ["psycopg2-binary>=2.9"]
+mysql = ["pymysql>=1.1"]
 pruebas = ["pypdf>=4"]
 
 [project.scripts]

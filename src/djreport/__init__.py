@@ -19,7 +19,7 @@ from .errores import (
     ErrorPlantilla,
     PlantillaNoEncontrada,
 )
-from .motor import Documento, generar, generar_pdf_desde_html, renderizar_html
+from .motor import Documento, generar, generar_desde_bd, generar_pdf_desde_html, renderizar_html
 from .registro import configurar
 
 __version__ = '0.1.5'
@@ -34,6 +34,7 @@ __all__ = [
     '__version__',
     'configurar',
     'generar',
+    'generar_desde_bd',
     'generar_pdf_desde_html',
     'renderizar_html',
 ]

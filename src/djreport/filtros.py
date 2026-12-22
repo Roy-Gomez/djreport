@@ -28,6 +28,8 @@ from zoneinfo import ZoneInfo
 
 from markupsafe import Markup, escape
 
+from .errores import ErrorDocumento
+
 ZONA_LIMA = ZoneInfo('America/Lima')
 
 MESES = (
@@ -223,6 +225,27 @@ def saltos(texto):
     return Markup('<br>').join(lineas)
 
 
+_ETIQUETAS = re.compile(r'&lt;(/?(?:b|i|u)|br\s*/?)&gt;', re.IGNORECASE)
+
+
+def marcado(texto):
+    """Como `markup="html"` de Jasper, solo con <b>, <i>, <u> y <br>: todo lo demás se escapa."""
+    limpio = str(escape('' if texto is None else str(texto)))
+    return Markup(_ETIQUETAS.sub(r'<\1>', limpio).replace('\n', '<br>'))
+
+
+def qr(texto):
+    """Código QR como imagen SVG en un data URI: `<img src="{{ url | qr }}">`."""
+    try:
+        import segno
+    except ImportError as exc:  # pragma: no cover - depende del entorno
+        raise ErrorDocumento('El filtro qr necesita el paquete «segno» (pip install segno).') from exc
+    import io
+    salida = io.BytesIO()
+    segno.make('' if texto is None else str(texto), error='m', micro=False).save(salida, kind='svg', scale=4, border=0, xmldecl=False, nl=False)
+    return 'data:image/svg+xml;base64,' + base64.b64encode(salida.getvalue()).decode('ascii')
+
+
 # ── Archivos embebidos (imágenes y fuentes) ─────────────────────────────
 
 _FORMATO_FUENTE = {'.ttf': 'truetype', '.otf': 'opentype', '.woff': 'woff', '.woff2': 'woff2'}
@@ -271,7 +294,35 @@ def crear_filtros_de_archivos(carpetas):
     return {'imagen': imagen, 'fuente': fuente}
 
 
+def _valores(filas, campo):
+    """Los números de la columna `campo`, sin los vacíos (la base suele entregarlos como texto)."""
+    valores = (f.get(campo) for f in filas or [] if isinstance(f, dict))
+    return [a_decimal(v) for v in valores if v not in (None, '')]
+
+
+# Como las variables de Jasper (Sum, Average, Lowest, Highest): `filas | suma('importe')`.
+def suma(filas, campo):
+    return sum(_valores(filas, campo), Decimal(0))
+
+
+def promedio(filas, campo):
+    valores = _valores(filas, campo)
+    return sum(valores, Decimal(0)) / len(valores) if valores else Decimal(0)
+
+
+def minimo(filas, campo):
+    return min(_valores(filas, campo), default=Decimal(0))
+
+
+def maximo(filas, campo):
+    return max(_valores(filas, campo), default=Decimal(0))
+
+
 FILTROS = {
+    'suma': suma,
+    'promedio': promedio,
+    'minimo': minimo,
+    'maximo': maximo,
     'numero': numero,
     'cantidad': cantidad,
     'moneda': moneda,
@@ -284,6 +335,8 @@ FILTROS = {
     'fecha_hora': fecha_hora,
     'fecha_larga': fecha_larga,
     'saltos': saltos,
+    'marcado': marcado,
+    'qr': qr,
 }
 
 GLOBALES = {

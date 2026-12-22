@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <style>{% include "estilos.css" %}</style>
+</head>
+<body>
+  <div class="cabecera">
+    <div class="empresa">
+      <img src="{{ 'logo-ejemplo.svg' | imagen }}" alt="">
+      <h1>{{ empresa.razon_social }}</h1>
+      <p>{{ empresa.direccion }}</p>
+    </div>
+    <div class="recuadro">
+      <div class="ruc">RUC {{ empresa.ruc }}</div>
+      <div class="tipo">{{ documento.tipo }}</div>
+      <div>{{ documento.serie }}-{{ documento.numero }}</div>
+    </div>
+  </div>
+
+  <dl class="cliente">
+    <dt>Cliente</dt><dd>{{ cliente.razon_social }}</dd>
+    <dt>{{ cliente.tipo_documento }}</dt><dd>{{ cliente.numero_documento }}</dd>
+    <dt>Fecha de emisión</dt><dd>{{ documento.fecha_emision | fecha_larga }}</dd>
+    <dt>Moneda</dt><dd>{{ documento.moneda | nombre_moneda }}</dd>
+  </dl>
+
+  <table>
+    <thead>
+      <tr>
+        <th>#</th><th>Descripción</th><th class="num">Cant.</th>
+        <th class="num">P. unit.</th><th class="num">Importe</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in items %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td>{{ item.descripcion }}</td>
+        <td class="num">{{ item.cantidad | cantidad }}</td>
+        <td class="num">{{ item.precio_unitario | numero(3) }}</td>
+        <td class="num">{{ item.importe | moneda(documento.moneda) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <table class="totales">
+    <tr><td>Op. gravada</td><td class="num">{{ totales.gravada | moneda(documento.moneda) }}</td></tr>
+    <tr><td>IGV 18%</td><td class="num">{{ totales.igv | moneda(documento.moneda) }}</td></tr>
+    <tr class="total"><td>Total</td><td class="num">{{ totales.total | moneda(documento.moneda) }}</td></tr>
+  </table>
+
+  <div class="letras">SON: {{ totales.total | en_letras(documento.moneda) }}</div>
+
+  {% if observaciones %}
+  <div class="observaciones">{{ observaciones | saltos }}</div>
+  {% endif %}
+
+  <div class="generado">Generado el {{ ahora() | fecha_hora }} con el motor de documentos.</div>
+</body>
+</html>
